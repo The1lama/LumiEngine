@@ -21,14 +21,14 @@ namespace LumiCore::ECS::Systems
       auto& pos = transform.Position;
       auto& rot = transform.Rotation;
 
-      rot.x += speed * action.yaw;
-      rot.y += speed * action.pitch;
+      rot.x += speed * action.Yaw;
+      rot.y += speed * action.Pitch;
 
       // Calculate the new camera position after moving player
       const glm::vec3 forwardDir = LumiCore::Math::CalculateForwardDirectionEuler(rot.x, rot.y);
-      pos += forwardDir * speed * action.moveX;
+      pos += forwardDir * speed * action.MoveX;
 
-      pos += LumiCore::Math::CalculateRightDirection(forwardDir, glm::vec3(0, 1, 0) * speed * action.moveZ);
+      pos += LumiCore::Math::CalculateRightDirection(forwardDir, glm::vec3(0, 1, 0) * speed * action.MoveZ);
 
       camera.SetLocation(pos);
       camera.SetYaw(rot.x);

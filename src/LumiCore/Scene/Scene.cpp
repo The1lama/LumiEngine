@@ -16,7 +16,6 @@ namespace LumiCore::Scene
 
   void Scene::Cleanup()
   {
-
     auto* ecs = ECS::ECSFacade::GetInstance();
 
     LOG_DEBUG("Cleaning up scene with {} amount of entities", ecs->GetAliveEntities().size());
@@ -117,6 +116,11 @@ namespace LumiCore::Scene
         auto entity = ecsFacade->CreateEntity();
 
         LOG_DEBUG("Created entity {}", entity);
+
+        // Get Entity name
+        std::string output;
+        ss >> output;
+        ecsFacade->AddComponent(entity, NameComponent{output});
 
         // get model path
         std::string filePath;

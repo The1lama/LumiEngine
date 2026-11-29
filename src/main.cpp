@@ -1,3 +1,4 @@
+#include "LumiCore/ECS/Systems/ImGuiSystem.h"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Camera.h"
@@ -7,7 +8,7 @@
 #include "LumiCore/ECS/Systems/PlayerSystem.h"
 #include "LumiCore/ECS/Systems/RenderSystem.h"
 #include "LumiCore/EngineSettings.h"
-#include "LumiCore/InputSystem.h"
+#include "LumiCore/InputSystem/InputSystem.h"
 #include "LumiCore/Mesh.h"
 #include "LumiCore/Model.h"
 #include "LumiCore/ResourceManager.h"
@@ -18,7 +19,6 @@
 #include "LumiCore/Utility.h"
 #include "LumiCore/logger/Logger.h"
 #include "LumiCore/math.h"
-
 
 #include <GLFW/glfw3.h>
 #include <format>
@@ -337,7 +337,8 @@ namespace Pipeline
 
 } // namespace Pipeline
 
-void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io);
+void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io,
+                     std::shared_ptr<LumiCore::ECS::Systems::ImGuiSystem> imGuiSystem);
 
 int main()
 {
@@ -406,6 +407,12 @@ int main()
   playerSignature.set(ecs->GetComponentType<LumiCore::PlayerComponent>());
   ecs->SetSystemSignature<LumiCore::ECS::Systems::PlayerSystem>(playerSignature);
 
+  auto imguiSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::ImGuiSystem>();
+  LumiCore::ECS::Signature imguiSignature;
+  imguiSignature.set(ecs->GetComponentType<LumiCore::Transform>());
+  imguiSignature.set(ecs->GetComponentType<LumiCore::NameComponent>());
+  ecs->SetSystemSignature<LumiCore::ECS::Systems::ImGuiSystem>(imguiSignature);
+
   ///////////////
 
   bool showAnotherWindow{false};
@@ -423,7 +430,7 @@ int main()
   {
     float runningTime = (float)glfwGetTime();
 
-    StartImGUIFrame(showAnotherWindow, SceneManager, io);
+    StartImGUIFrame(showAnotherWindow, SceneManager, io, imguiSystem);
 
     //////////////////////
     //// Handle input ////
@@ -468,7 +475,8 @@ int main()
 
 static bool bShowEcsDataWindow{true};
 
-void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io)
+void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io,
+                     std::shared_ptr<LumiCore::ECS::Systems::ImGuiSystem> imGuiSystem)
 {
   // Start ImGui frame
   ImGui_ImplOpenGL3_NewFrame();
@@ -481,19 +489,27 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
     ImGui::Checkbox("Check Scene List", &showAnotherWindow);
     ImGui::Checkbox("Show ECS stats", &bShowEcsDataWindow);
 
-    auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
 
-    // Show active players positions
-    for (int i = 0; i < sceneManager.GetAllPlayerCount(); i++)
+    // Show or hide scenes we can switch to
+    if (ImGui::CollapsingHeader("Scenes"))
     {
-      auto* playerEntity = sceneManager.GetPlayerByIndex(i);
+      std::vector<std::string> sceneList = sceneManager.GetAllScenes();
 
-      LumiCore::Transform tans = ecs->GetComponent<LumiCore::Transform>(playerEntity->EntityId);
-
-      std::string playerInfoText =
-          std::format("Player {}: pos {},{},{}: rot {},{},{}", i + 1, tans.Position.x, tans.Position.y, tans.Position.z,
-                      tans.Rotation.x, tans.Rotation.y, tans.Rotation.z);
-      ImGui::Text("%s", playerInfoText.c_str());
+      ImGui::Text("Switch Scene by Pressing on the button");
+      for (int i = 0; i < sceneList.size(); ++i)
+      {
+        std::string name = sceneList[i];
+        ImGui::SameLine();
+        if (ImGui::Button(name.c_str()))
+        {
+          // Switch the scene
+          sceneManager.SwitchScene(name);
+        }
+      }
+      if (ImGui::Button("Close"))
+      {
+        showAnotherWindow = false;
+      }
     }
 
     // switch between split screen or not
@@ -514,52 +530,11 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
     ImGui::End();
   }
 
-  if (showAnotherWindow)
-  {
-    std::vector<std::string> sceneList = sceneManager.GetAllScenes();
-
-    ImGui::Begin("Scene Switcher", &showAnotherWindow);
-
-    ImGui::Text("Switch Scene by Pressing on the button");
-    for (int i = 0; i < sceneList.size(); ++i)
-    {
-      std::string name = sceneList[i];
-      if (ImGui::Button(name.c_str()))
-      {
-        // Switch the scene
-        sceneManager.SwitchScene(name);
-      }
-    }
-    if (ImGui::Button("Close"))
-    {
-      showAnotherWindow = false;
-    }
-    ImGui::End();
-  }
-
-  static bool bCollapseEntityHeader{false};
   if (bShowEcsDataWindow)
   {
     ImGui::Begin("ECS Data", &bShowEcsDataWindow);
 
-    auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
-    ImGui::Text("Entities alive: %zu", ecs->GetAliveEntities().size());
-
-
-    if (ImGui::CollapsingHeader("Entities", bCollapseEntityHeader))
-    {
-
-      for (const auto entity : ecs->GetAliveEntities())
-      {
-        LumiCore::Transform transform = ecs->GetComponent<LumiCore::Transform>(entity);
-
-        std::string entityTransform =
-            std::format("Entity {}: pos {},{},{}: rot {},{},{}: scale: {},{},{}", entity, transform.Position.x,
-                        transform.Position.y, transform.Position.z, transform.Rotation.x, transform.Rotation.y,
-                        transform.Rotation.z, transform.Scale.x, transform.Scale.y, transform.Scale.z);
-        ImGui::Text("%s", entityTransform.c_str());
-      }
-    }
+    imGuiSystem->ListAllPlacedEntities();
 
     ImGui::End();
   }

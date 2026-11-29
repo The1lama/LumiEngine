@@ -1,6 +1,7 @@
 #include "InputSystem.h"
+#include "../Utility.h"
+
 #include "GLFW/glfw3.h"
-#include "Utility.h"
 
 namespace LumiCore::InputSystem
 {
@@ -33,8 +34,8 @@ namespace LumiCore::InputSystem
   {
     // build the key input
     InputKeyBind inputCombo;
-    inputCombo.baseKey = (EKeyCode)key;
-    inputCombo.modifierFlags = mods;
+    inputCombo.BaseKey = (EKeyCode)key;
+    inputCombo.ModifierFlags = mods;
 
     // Send the notification event if there is a correct input action
     if (action == GLFW_PRESS) m_currentKeysDown.emplace_back(inputCombo);
@@ -65,6 +66,7 @@ namespace LumiCore::InputSystem
     case EKeyState::Hold:
       return m_keybindsHold.contains(keyBind);
     }
+    return false;
   }
 
   void InputSystem::Update()

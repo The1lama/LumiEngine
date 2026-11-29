@@ -20,20 +20,10 @@ namespace LumiCore::Utility::Function
   template <typename... Args>
   class EventSystem
   {
-  protected:
-    /**
-     * Returns the size of the amount of observers it has
-     *
-     * @ Return: The amount of observers the event system has
-     */
-    int GetSize()
-    {
-      return m_observers.size();
-    }
 
   public:
-    EventSystem<Args...>() = default;
-    virtual ~EventSystem<Args...>() = default;
+    EventSystem() = default;
+    virtual ~EventSystem() = default;
 
     /**
      * Attaches a observer to the event system
@@ -45,8 +35,9 @@ namespace LumiCore::Utility::Function
     template <typename Callable>
     unsigned int Attach(Callable&& function)
     {
-      m_observers.push_back(std::forward<Callable>(function));
-      return m_observers.size() - 1;
+      const unsigned int id = ++m_nextEventId;
+      m_observers.push_back({id, std::forward<Callable>(function), false});
+      return id;
     }
 
     /**
@@ -57,9 +48,10 @@ namespace LumiCore::Utility::Function
      * @ Return: id number in list
      */
     template <typename Callable>
-    void Deatach(const unsigned int Index)
+    void Deatach(const unsigned int index)
     {
-      m_observers.erase(Index);
+      if (m_pendingNotify) m_pendingRemoveCallbacks.emplace_back(index);
+      else RemoveObserver(index);
     }
 
     /**
@@ -78,19 +70,55 @@ namespace LumiCore::Utility::Function
     virtual void Notify(Args... args)
     {
       // We reverse the observer list so that any newly added callbacks functions gets run next time
-      const int ObserverLenght = GetSize();
-      if (ObserverLenght <= 0) return;
-      for (int i = ObserverLenght - 1; i >= 0; --i)
+      const int observerLenght = m_observers.size();
+      if (observerLenght <= 0) return;
+
+      for (int i = observerLenght - 1; i >= 0; --i)
       {
-        m_observers[i](args...);
+        Observer observer = m_observers[i];
+        if (!observer.PendingOrRemoved && observer.Callback) observer.Callback(args...);
       }
+
+      RemovePendingObservers();
     }
 
   private:
+    struct Observer
+    {
+      unsigned int Id;
+      std::function<void(Args...)> Callback;
+      bool PendingOrRemoved{false};
+    };
+
+    // Only remove observer if the index is equal to the observers id
+    void RemoveObserver(unsigned int index)
+    {
+      std::erase_if(m_observers, [index](const Observer observer) { return observer.Id == index; });
+    }
+
+    // Removes all the observers that are waiting for removal as we cant really do that while in notifying state
+    void RemovePendingObservers()
+    {
+      for (auto observer : m_pendingRemoveCallbacks)
+      {
+        RemoveObserver(observer);
+      }
+      m_pendingRemoveCallbacks.clear();
+    }
+
+    // Stores all the callbacks that is going to disappear.
+    // We are only having this list if the callbacks are happening
+    // when we are looping through the notify vector.
+    std::vector<unsigned int> m_pendingRemoveCallbacks;
+
+    // a check to see if we are currently notifying observers
+    bool m_pendingNotify;
+
+    unsigned int m_nextEventId{0};
     // std::function is a type that we can store, copy and invoke functions in.
     // Here we are storing all the observers for this event system, that we will
     // be calling later with Notify();
-    std::vector<std::function<void(Args...)>> m_observers;
+    std::vector<Observer> m_observers;
   };
 
 

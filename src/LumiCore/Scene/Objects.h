@@ -3,7 +3,7 @@
 #include <iostream>
 
 #include "../Camera.h"
-#include "../InputSystem.h"
+#include "../InputSystem/InputSystem.h"
 #include <glm/vec3.hpp>
 #include <string>
 
@@ -16,17 +16,18 @@ namespace PlayerStuff
 
   struct playerActions
   {
-    float moveX = 0;
-    float moveZ = 0;
+    float MoveX = 0;
+    float MoveZ = 0;
 
-    float yaw = 0;
-    float pitch = 0;
+    float Yaw = 0;
+    float Pitch = 0;
+
     void Reset()
     {
-      moveX = 0;
-      moveZ = 0;
-      yaw = 0;
-      pitch = 0;
+      MoveX = 0;
+      MoveZ = 0;
+      Yaw = 0;
+      Pitch = 0;
     }
   };
 
@@ -64,27 +65,27 @@ namespace PlayerStuff
     {
       if (action == "Forward")
       {
-        Action.moveX = value;
+        Action.MoveX = value;
       }
       else if (action == "Backward")
       {
-        Action.moveX = -value;
+        Action.MoveX = -value;
       }
       else if (action == "YawPlus")
       {
-        Action.yaw = value;
+        Action.Yaw = value;
       }
       else if (action == "YawMinus")
       {
-        Action.yaw = -value;
+        Action.Yaw = -value;
       }
       else if (action == "PitchPlus")
       {
-        Action.pitch = value;
+        Action.Pitch = value;
       }
       else if (action == "PitchMinus")
       {
-        Action.pitch = -value;
+        Action.Pitch = -value;
       }
     };
 
