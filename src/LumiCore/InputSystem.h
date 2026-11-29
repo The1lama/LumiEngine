@@ -211,9 +211,9 @@ namespace LumiCore::InputSystem
 
     // stores all the keybinds that we have and a event system for them to process
     // BUT THIS IS FFUUUUUCCKKKEDDD, i do not like
-    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<>> m_keybindsPressed;
-    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<>> m_keybindsHold;
-    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<>> m_keybindsReleased;
+    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<float>> m_keybindsPressed;
+    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<float>> m_keybindsHold;
+    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<float>> m_keybindsReleased;
 
     // saves the keys that are currently being used
     std::vector<InputKeyBind> m_currentKeysDown;
@@ -278,15 +278,15 @@ namespace LumiCore::InputSystem
     switch (state)
     {
     case EKeyState::Released:
-      m_keybindsReleased.try_emplace(keyBind, Utility::Function::EventSystem<>());
+      m_keybindsReleased.try_emplace(keyBind, Utility::Function::EventSystem<float>());
       m_keybindsReleased[keyBind].Attach(function);
       return true;
     case EKeyState::Pressed:
-      m_keybindsPressed.try_emplace(keyBind, Utility::Function::EventSystem<>());
+      m_keybindsPressed.try_emplace(keyBind, Utility::Function::EventSystem<float>());
       m_keybindsPressed[keyBind].Attach(function);
       return true;
     case EKeyState::Hold:
-      m_keybindsHold.try_emplace(keyBind, Utility::Function::EventSystem<>());
+      m_keybindsHold.try_emplace(keyBind, Utility::Function::EventSystem<float>());
       m_keybindsHold[keyBind].Attach(function);
       return true;
     }
