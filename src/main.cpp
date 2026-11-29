@@ -528,15 +528,6 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
       {
         // Switch the scene
         sceneManager.SwitchScene(name);
-
-        // Move the players to spawn location
-        // for (int i = 0; i < sceneManager.GetAllPlayerCount(); i++)
-        //{
-        //  LumiCore::Transform transform = sceneManager.GetCurrentScene().GetSpawnTransformByIndex(i);
-        //  const LumiCore::ECS::Entity& player = sceneManager.GetPlayerByIndex(i);
-        //  player.Position = transform.Position;
-        //  player.Rotation = transform.Rotation;
-        //}
       }
     }
     if (ImGui::Button("Close"))
@@ -546,19 +537,30 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
     ImGui::End();
   }
 
+  static bool bCollapseEntityHeader{false};
   if (bShowEcsDataWindow)
   {
     ImGui::Begin("ECS Data", &bShowEcsDataWindow);
 
     auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
-
     ImGui::Text("Entities alive: %zu", ecs->GetAliveEntities().size());
 
-    // Close the winwow
-    if (ImGui::Button("Close"))
+
+    if (ImGui::CollapsingHeader("Entities", bCollapseEntityHeader))
     {
-      bShowEcsDataWindow = false;
+
+      for (const auto entity : ecs->GetAliveEntities())
+      {
+        LumiCore::Transform transform = ecs->GetComponent<LumiCore::Transform>(entity);
+
+        std::string entityTransform =
+            std::format("Entity {}: pos {},{},{}: rot {},{},{}: scale: {},{},{}", entity, transform.Position.x,
+                        transform.Position.y, transform.Position.z, transform.Rotation.x, transform.Rotation.y,
+                        transform.Rotation.z, transform.Scale.x, transform.Scale.y, transform.Scale.z);
+        ImGui::Text("%s", entityTransform.c_str());
+      }
     }
+
     ImGui::End();
   }
 }
