@@ -40,9 +40,9 @@ namespace LumiCore::ECS::Systems
       glm::mat4 modelMatrix = glm::mat4(1.0f);
 
       modelMatrix = glm::translate(modelMatrix, transformComponent.Position);
-      modelMatrix = glm::rotate(modelMatrix, glm::radians(transformComponent.Rotation.x), forward);
-      modelMatrix = glm::rotate(modelMatrix, glm::radians(transformComponent.Rotation.y), up);
-      modelMatrix = glm::rotate(modelMatrix, glm::radians(transformComponent.Rotation.z), right);
+      modelMatrix = glm::rotate(modelMatrix, glm::radians(transformComponent.Rotation.x), up);
+      modelMatrix = glm::rotate(modelMatrix, glm::radians(transformComponent.Rotation.y), right);
+      modelMatrix = glm::rotate(modelMatrix, glm::radians(transformComponent.Rotation.z), forward);
 
       modelMatrix = glm::scale(modelMatrix, transformComponent.Scale);
 

@@ -12,17 +12,13 @@ namespace LumiCore::ECS
     // Preallocate the memory addres
     for (Entity i = MaxEntities; i > 0; --i)
     {
-      m_freeEntities.push(i -1);
+      m_freeEntities.push(i - 1);
     }
   }
 
   Entity ECS::EntityManager::CreateEntity()
   {
-    if (m_livingEntityCount >= MaxEntities)
-    {
-      LOG_WARNING("Max entity count has already been reached");
-      return -1;
-    }
+    assert(!m_freeEntities.empty() && m_livingEntityCount < MaxEntities);
 
     Entity entity = m_freeEntities.top();
     m_freeEntities.pop();
@@ -33,11 +29,7 @@ namespace LumiCore::ECS
 
   void EntityManager::DestroyEntity(Entity entity)
   {
-    if (entity >= MaxEntities)
-    {
-      LOG_WARNING("entity ID out of range");
-      return;
-    }
+    LOG_DEBUG("Destroying Entity {}", entity);
 
     // we reset the bit(make it become false) and push the entity id to avalible entites
     // that we can use for a new entity

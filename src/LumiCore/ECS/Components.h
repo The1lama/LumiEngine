@@ -64,7 +64,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline void ComponentArray<T>::InsertData(Entity entity, T component)
   {
-    assert(!EntityExistInEntityToIndexMap(entity));
+    // assert(!EntityExistInEntityToIndexMap(entity));
     assert(m_size < MaxEntities);
 
     size_t newIndex = m_size;
@@ -107,7 +107,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline T& ComponentArray<T>::GetData(Entity entity)
   {
-    assert(EntityExistInEntityToIndexMap(entity));
+    assert(EntityExistInEntityToIndexMap(entity) && "Entity does not exits in entity to index map");
     return m_componentArray[m_entityToIndexMap.at(entity)];
   }
 
@@ -186,10 +186,24 @@ namespace LumiCore::ECS
   {
     const char* typeName = typeid(T).name();
 
-    m_componentTypes.insert({typeName, m_nextComponentType});
-    m_componentArrays.insert({typeName, std::make_shared<ComponentArray<T>>()});
+    // This will only add insert new components. I.e. if the component already exist
+    // then it will ignore this add.
+    const bool componentTypeSuccess = m_componentTypes.insert({typeName, m_nextComponentType}).second;
+    const bool componentArraySuccsess =
+        m_componentArrays.insert({typeName, std::make_shared<ComponentArray<T>>()}).second;
 
-    ++m_nextComponentType;
+    // Only increment to next component type if we successfully added in a new component type
+    if (componentTypeSuccess && componentArraySuccsess) ++m_nextComponentType;
+  }
+
+  template <typename T>
+  inline void ComponentManager::AddComponent(Entity entity, T component)
+  {
+    // Tries to register the component we want to add. This is so we don't need to
+    // explicitly register a component when we initialize the ecs facade.
+    RegisterComponent<T>();
+    // Then we add the entity to the component
+    GetComponentArray<T>()->InsertData(entity, component);
   }
 
   template <typename T>
@@ -213,9 +227,4 @@ namespace LumiCore::ECS
     GetComponentArray<T>()->RemoveData(entity);
   }
 
-  template <typename T>
-  inline void ComponentManager::AddComponent(Entity entity, T component)
-  {
-    GetComponentArray<T>()->InsertData(entity, component);
-  }
 } // namespace LumiCore::ECS

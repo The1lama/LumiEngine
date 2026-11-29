@@ -28,6 +28,10 @@ namespace LumiCore::ECS
     m_componentManager->EntityDestoryed(entity);
     m_systemsManager->EntityDestoryed(entity);
   }
+  const std::vector<Entity>& ECSFacade::GetAliveEntities() const
+  {
+    return m_entityManager->GetAliveEntities();
+  }
 
 
 #pragma endregion // entity

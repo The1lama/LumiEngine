@@ -7,7 +7,8 @@
 #include <glm/vec3.hpp>
 #include <string>
 
-#include "../logger/Logger.h"
+#include "../ECS/EcsFacade.h"
+#include "Scene.h"
 
 
 namespace PlayerStuff
@@ -40,47 +41,50 @@ namespace PlayerStuff
     LumiCore::InputSystem::InputKeyBind m_keybindDown{LumiCore::InputSystem::EKeyCode::Keycode_Q, 0};
 
   public:
+    LumiCore::ECS::Entity EntityId;
     LumiCore::Camera Camera;
-    std::string ModelPath;
-    glm::vec3 Position, Rotation;
     playerActions Action;
-    unsigned int Index;
+    unsigned int PlayerIndex;
 
-    Player(glm::vec3 startPos, glm::vec3 startRotation, std::string model, unsigned int index) :
-        Position(startPos), Rotation(startRotation), ModelPath(model), Index(index)
+    Player(LumiCore::ECS::Entity entityId, unsigned int playerIndex) : EntityId(entityId), PlayerIndex(playerIndex)
     {
-      Camera.SetLocation(startPos);
-      Camera.SetYaw(startRotation.x);
-      Camera.SetPitch(startRotation.y);
+      auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
 
-      InitializeInput(Index);
+
+      LumiCore::Transform trans = ecs->GetComponent<LumiCore::Transform>(EntityId);
+
+      Camera.SetLocation(trans.Position);
+      Camera.SetYaw(trans.Rotation.x);
+      Camera.SetPitch(trans.Rotation.y);
+
+      InitializeInput(playerIndex);
     }
 
-    void GetPlayerInputAction(int playerIndex, std::string action)
+    void GetPlayerInputAction(std::string action, float value)
     {
       if (action == "Forward")
       {
-        Action.moveX = 1;
+        Action.moveX = value;
       }
       else if (action == "Backward")
       {
-        Action.moveX = -1;
+        Action.moveX = -value;
       }
       else if (action == "YawPlus")
       {
-        Action.yaw = 1;
+        Action.yaw = value;
       }
       else if (action == "YawMinus")
       {
-        Action.yaw = -1;
+        Action.yaw = -value;
       }
       else if (action == "PitchPlus")
       {
-        Action.pitch = 1;
+        Action.pitch = value;
       }
       else if (action == "PitchMinus")
       {
-        Action.pitch = -1;
+        Action.pitch = -value;
       }
     };
 
@@ -100,18 +104,30 @@ namespace PlayerStuff
       // Inputs for player
       auto* inputManager = LumiCore::InputSystem::InputSystem::GetInstance();
       inputManager->BindKeybind(m_keybindForward, LumiCore::InputSystem::EKeyState::Hold,
-                                [this]() { GetPlayerInputAction(0, "Forward"); });
+                                [this](float value) { GetPlayerInputAction("Forward", value); });
       inputManager->BindKeybind(m_keybindBackward, LumiCore::InputSystem::EKeyState::Hold,
-                                [this]() { GetPlayerInputAction(0, "Backward"); });
+                                [this](float value) { GetPlayerInputAction("Backward", value); });
       inputManager->BindKeybind(m_keybindRight, LumiCore::InputSystem::EKeyState::Hold,
-                                [this]() { GetPlayerInputAction(0, "YawPlus"); });
+                                [this](float value) { GetPlayerInputAction("YawPlus", value); });
       inputManager->BindKeybind(m_keybindLeft, LumiCore::InputSystem::EKeyState::Hold,
-                                [this]() { GetPlayerInputAction(0, "YawMinus"); });
+                                [this](float value) { GetPlayerInputAction("YawMinus", value); });
       inputManager->BindKeybind(m_keybindUp, LumiCore::InputSystem::EKeyState::Hold,
-                                [this]() { GetPlayerInputAction(0, "PitchPlus"); });
+                                [this](float value) { GetPlayerInputAction("PitchPlus", value); });
       inputManager->BindKeybind(m_keybindDown, LumiCore::InputSystem::EKeyState::Hold,
-                                [this]() { GetPlayerInputAction(0, "PitchMinus"); });
+                                [this](float value) { GetPlayerInputAction("PitchMinus", value); });
 
+      inputManager->BindKeybind(m_keybindForward, LumiCore::InputSystem::EKeyState::Released,
+                                [this](float value) { GetPlayerInputAction("Forward", value); });
+      inputManager->BindKeybind(m_keybindBackward, LumiCore::InputSystem::EKeyState::Released,
+                                [this](float value) { GetPlayerInputAction("Backward", value); });
+      inputManager->BindKeybind(m_keybindRight, LumiCore::InputSystem::EKeyState::Released,
+                                [this](float value) { GetPlayerInputAction("YawPlus", value); });
+      inputManager->BindKeybind(m_keybindLeft, LumiCore::InputSystem::EKeyState::Released,
+                                [this](float value) { GetPlayerInputAction("YawMinus", value); });
+      inputManager->BindKeybind(m_keybindUp, LumiCore::InputSystem::EKeyState::Released,
+                                [this](float value) { GetPlayerInputAction("PitchPlus", value); });
+      inputManager->BindKeybind(m_keybindDown, LumiCore::InputSystem::EKeyState::Released,
+                                [this](float value) { GetPlayerInputAction("PitchMinus", value); });
       std::cout << this << std::endl;
     }
 
@@ -124,6 +140,13 @@ namespace PlayerStuff
       inputManager->RemoveKeybind(m_keybindLeft, LumiCore::InputSystem::EKeyState::Hold);
       inputManager->RemoveKeybind(m_keybindUp, LumiCore::InputSystem::EKeyState::Hold);
       inputManager->RemoveKeybind(m_keybindDown, LumiCore::InputSystem::EKeyState::Hold);
+
+      inputManager->RemoveKeybind(m_keybindForward, LumiCore::InputSystem::EKeyState::Released);
+      inputManager->RemoveKeybind(m_keybindBackward, LumiCore::InputSystem::EKeyState::Released);
+      inputManager->RemoveKeybind(m_keybindRight, LumiCore::InputSystem::EKeyState::Released);
+      inputManager->RemoveKeybind(m_keybindLeft, LumiCore::InputSystem::EKeyState::Released);
+      inputManager->RemoveKeybind(m_keybindUp, LumiCore::InputSystem::EKeyState::Released);
+      inputManager->RemoveKeybind(m_keybindDown, LumiCore::InputSystem::EKeyState::Released);
     }
   };
 

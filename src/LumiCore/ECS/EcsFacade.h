@@ -32,6 +32,8 @@ namespace LumiCore::ECS
 
     void DestroyEntity(Entity entity);
 
+    const std::vector<Entity>& GetAliveEntities() const;
+
     // Component
     template <typename T>
     void RegisterComponent();

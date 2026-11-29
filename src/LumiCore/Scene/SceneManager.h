@@ -1,5 +1,8 @@
 #pragma once
 
+#include "../ECS/ECSTypes.h"
+#include "Objects.h"
+
 #include <memory>
 #include <vector>
 
@@ -20,18 +23,16 @@ namespace LumiCore::Scene
     std::vector<std::string> m_sceneNames;
     const std::string SceneDirectory = "assets/scenes/";
 
-    std::vector<std::unique_ptr<PlayerStuff::Player>> m_players;
+    std::vector<std::unique_ptr<PlayerStuff::Player>> m_activePlayers;
 
     std::unique_ptr<Scene> m_currentScene;
 
     void GenerateNewScene();
     bool LoadInScenes();
 
-  public:
-    void CreateNewPlayer();
-    void StorePlayer(PlayerStuff::Player& newPlayer);
-    void RemovePlayer(const int index);
+    void RegeneratePlayers();
 
+  public:
     const std::vector<std::string>& GetAllScenes();
 
     const Scene* SwitchScene(std::string& sceneName);
@@ -41,17 +42,21 @@ namespace LumiCore::Scene
       return *m_currentScene;
     };
 
+
+    void CreateNewPlayer();
+    void RemovePlayer(const int index);
+
     unsigned int GetAllPlayerCount() const
     {
-      return m_players.size();
+      return m_activePlayers.size();
     }
-    PlayerStuff::Player& Extracted();
-    PlayerStuff::Player& GetPlayerByIndex(const unsigned int index);
 
+    PlayerStuff::Player* GetPlayerByIndex(const unsigned int index);
+    unsigned int GetPlayerByEntity(const ECS::Entity entity);
 
     std::vector<std::unique_ptr<PlayerStuff::Player>>& GetAllPlayers()
     {
-      return m_players;
+      return m_activePlayers;
     }
   };
 

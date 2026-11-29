@@ -4,6 +4,7 @@
 #include "LumiCore/ComponentTypes.h"
 #include "LumiCore/ECS/ECSTypes.h"
 #include "LumiCore/ECS/EcsFacade.h"
+#include "LumiCore/ECS/Systems/PlayerSystem.h"
 #include "LumiCore/ECS/Systems/RenderSystem.h"
 #include "LumiCore/EngineSettings.h"
 #include "LumiCore/InputSystem.h"
@@ -200,10 +201,14 @@ namespace Pipeline
   using namespace PlayerStuff;
 
   // This is where we are moving the player and modifying the player struct position
-  void GameLogic(const int activePlayers, std::vector<std::unique_ptr<Player>>& players)
+  void GameLogic(const int activePlayers, std::vector<std::unique_ptr<Player>>& players,
+                 std::shared_ptr<LumiCore::ECS::Systems::PlayerSystem> playerSystem)
   {
     constexpr float speed = 0.4f;
 
+    playerSystem->UpdateIntent(players);
+
+    /*
     for (int i = 0; i < players.size(); ++i)
     {
       Player* player = players[i].get();
@@ -237,7 +242,7 @@ namespace Pipeline
       camera.SetLocation(pos);
       camera.SetYaw(rot.x);
       camera.SetPitch(rot.y);
-    }
+    */
   };
 
   // return the aspect ratio
@@ -263,7 +268,8 @@ namespace Pipeline
     // Change the viewport for the screen
     glViewport(bottomX, 0, viewportWidth, windowHeight);
     glEnable(GL_SCISSOR_TEST);
-    glScissor(bottomX, 0, viewportWidth, windowHeight); // The area we should divide the screen up, same as the viewport
+    glScissor(bottomX, 0, viewportWidth,
+              windowHeight); // The area we should divide the screen up, same as the viewport
 
     if (isPlayerOne) glClearColor(0.3f, .0f, .0f, 1.0f);
     else glClearColor(0.0f, .0f, .3f, 1.0f);
@@ -302,41 +308,6 @@ namespace Pipeline
       shader.SetMatrix4("u_View", player->Camera.GetViewMatrix());
       shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
 
-      /*
-      for (auto& object : scene.GetObjectsInWorldByType(LumiCore::Scene::ObjectType::Static))
-      {
-        LumiCore::Model& mesh = resources.Models.Get(object.ModelPath, resources);
-        if (!mesh.IsValid()) continue;
-        glActiveTexture(GL_TEXTURE0);
-
-        std::string& texPath = object.TexturePath;
-        if (!texPath.empty())
-        {
-          auto texId = resources.Textures.Get(texPath, resources).Id;
-          shader.SetInt("u_Texture_diffuse1", texId);
-          glBindTexture(GL_TEXTURE_2D, texId);
-        }
-
-        //   glActiveTexture(GL_TEXTURE0);
-        //   shader.SetInt(("u_Texture_diffuse0"), 6);
-        //   glBindTexture(GL_TEXTURE_2D, 6);
-
-        glm::mat4 model = glm::mat4(1.0f);
-
-        model = glm::translate(model, object.Transform.Position);
-        model = glm::rotate(model, glm::radians(object.Transform.Rotation.x), forward);
-        model = glm::rotate(model, glm::radians(object.Transform.Rotation.y), up);
-        model = glm::rotate(model, glm::radians(object.Transform.Rotation.z), right);
-
-        model = glm::scale(model, object.Transform.Scale);
-
-        glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-        shader.SetMatrix3("u_NormalMatrix", normalMatrix);
-        shader.SetMatrix4("u_Model", model);
-
-        mesh.Draw(shader);
-      }
-      */
       renderSystem->Render(shader, resources);
 
       // if there are more players render them out
@@ -395,6 +366,9 @@ int main()
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init();
 
+  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
+  ecs->Initialize();
+
   LumiCore::Scene::SceneManager SceneManager;
   {
     const std::vector<std::string> allscenes = SceneManager.GetAllScenes();
@@ -418,14 +392,19 @@ int main()
   }
 
 
-  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
-
+  // Initialize ECS and register components that we can use
   auto renderSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::RenderSystem>();
 
   LumiCore::ECS::Signature renderSignature;
   renderSignature.set(ecs->GetComponentType<LumiCore::Transform>());
   renderSignature.set(ecs->GetComponentType<LumiCore::ModelComponent>());
   ecs->SetSystemSignature<LumiCore::ECS::Systems::RenderSystem>(renderSignature);
+
+  auto playerSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::PlayerSystem>();
+  LumiCore::ECS::Signature playerSignature;
+  playerSignature.set(ecs->GetComponentType<LumiCore::Transform>());
+  playerSignature.set(ecs->GetComponentType<LumiCore::PlayerComponent>());
+  ecs->SetSystemSignature<LumiCore::ECS::Systems::PlayerSystem>(playerSignature);
 
   ///////////////
 
@@ -458,7 +437,7 @@ int main()
     //// Handle Logic ////
     //////////////////////
 
-    Pipeline::GameLogic((int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers());
+    Pipeline::GameLogic((int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers(), playerSystem);
 
     //////////////////////////
     //// Handle Rendering ////
@@ -487,6 +466,8 @@ int main()
   return 0;
 }
 
+static bool bShowEcsDataWindow{true};
+
 void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io)
 {
   // Start ImGui frame
@@ -498,13 +479,20 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
     ImGui::Begin("LumiEngine");
     ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
     ImGui::Checkbox("Check Scene List", &showAnotherWindow);
+    ImGui::Checkbox("Show ECS stats", &bShowEcsDataWindow);
+
+    auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
 
     // Show active players positions
     for (int i = 0; i < sceneManager.GetAllPlayerCount(); i++)
     {
-      PlayerStuff::Player& p = sceneManager.GetPlayerByIndex(i);
-      std::string playerInfoText = std::format("Player {}: pos {},{},{}: rot {},{},{}", i + 1, p.Position.x,
-                                               p.Position.y, p.Position.z, p.Rotation.x, p.Rotation.y, p.Rotation.z);
+      auto* playerEntity = sceneManager.GetPlayerByIndex(i);
+
+      LumiCore::Transform tans = ecs->GetComponent<LumiCore::Transform>(playerEntity->EntityId);
+
+      std::string playerInfoText =
+          std::format("Player {}: pos {},{},{}: rot {},{},{}", i + 1, tans.Position.x, tans.Position.y, tans.Position.z,
+                      tans.Rotation.x, tans.Rotation.y, tans.Rotation.z);
       ImGui::Text("%s", playerInfoText.c_str());
     }
 
@@ -513,7 +501,14 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
     ImGui::SameLine();
     if (ImGui::Button("Toggle"))
     {
-      sceneManager.GetAllPlayerCount() == 2 ? sceneManager.RemovePlayer(1) : sceneManager.CreateNewPlayer();
+      if (sceneManager.GetAllPlayerCount() == 2)
+      {
+        sceneManager.RemovePlayer(1);
+      }
+      else
+      {
+        sceneManager.CreateNewPlayer();
+      }
     }
 
     ImGui::End();
@@ -535,18 +530,34 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
         sceneManager.SwitchScene(name);
 
         // Move the players to spawn location
-        for (int i = 0; i < sceneManager.GetAllPlayerCount(); i++)
-        {
-          LumiCore::Transform transform = sceneManager.GetCurrentScene().GetSpawnTransformByIndex(i);
-          PlayerStuff::Player& player = sceneManager.GetPlayerByIndex(i);
-          player.Position = transform.Position;
-          player.Rotation = transform.Rotation;
-        }
+        // for (int i = 0; i < sceneManager.GetAllPlayerCount(); i++)
+        //{
+        //  LumiCore::Transform transform = sceneManager.GetCurrentScene().GetSpawnTransformByIndex(i);
+        //  const LumiCore::ECS::Entity& player = sceneManager.GetPlayerByIndex(i);
+        //  player.Position = transform.Position;
+        //  player.Rotation = transform.Rotation;
+        //}
       }
     }
     if (ImGui::Button("Close"))
     {
       showAnotherWindow = false;
+    }
+    ImGui::End();
+  }
+
+  if (bShowEcsDataWindow)
+  {
+    ImGui::Begin("ECS Data", &bShowEcsDataWindow);
+
+    auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
+
+    ImGui::Text("Entities alive: %zu", ecs->GetAliveEntities().size());
+
+    // Close the winwow
+    if (ImGui::Button("Close"))
+    {
+      bShowEcsDataWindow = false;
     }
     ImGui::End();
   }

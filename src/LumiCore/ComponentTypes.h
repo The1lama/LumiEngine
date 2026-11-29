@@ -29,6 +29,11 @@ namespace LumiCore
     std::string Name;
   };
 
+  struct PlayerComponent
+  {
+    unsigned int Id;
+  };
+
   struct TextureComponent
   {
     std::string Path;

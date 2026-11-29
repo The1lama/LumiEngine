@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <glm/vec3.hpp>
-#include <memory>
 #include <string>
 
 namespace LumiCore
@@ -38,10 +37,6 @@ namespace LumiCore::Scene
     std::vector<LumiCore::Transform> m_spawnPoints;
     glm::vec3 m_goalPosition;
 
-    // Scene Objects //
-    std::vector<ECS::Entity> m_worldStatic;
-    std::vector<ECS::Entity> m_worldDynamic;
-
     bool IsNotAComment(std::string str);
 
   public:
@@ -49,13 +44,7 @@ namespace LumiCore::Scene
     ~Scene();
     bool Initialize(const std::string& newScene);
 
-    void AddToScene(ECS::Entity entity, const ObjectType type);
-
-    void Cleanup()
-    {
-      m_worldStatic.clear();
-      m_worldDynamic.clear();
-    }
+    void Cleanup();
 
 #pragma region Getters
     LumiCore::Transform GetSpawnTransformByIndex(const int index);
@@ -72,8 +61,6 @@ namespace LumiCore::Scene
     {
       return m_levelId;
     }
-
-    std::vector<ECS::Entity>& GetObjectsInWorldByType(const ObjectType type);
 #pragma endregion // Getters
   };
 

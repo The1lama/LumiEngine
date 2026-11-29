@@ -8,28 +8,32 @@
 namespace LumiCore::Scene
 {
 
-  Scene::Scene()
-  {
-    // Initialize ECS and register components that we can use
-    ECS::ECSFacade* m_ecsFacade = ECS::ECSFacade::GetInstance();
-
-    m_ecsFacade->Initialize();
-    m_ecsFacade->RegisterComponent<LumiCore::Transform>();
-    m_ecsFacade->RegisterComponent<LumiCore::ModelComponent>();
-    m_ecsFacade->RegisterComponent<LumiCore::NameComponent>();
-    m_ecsFacade->RegisterComponent<LumiCore::TextureComponent>();
-
-    // Then we should add systems that do stuff
-    // and register signatures that said system uses
-  }
+  Scene::Scene() = default;
+  // Then we should add systems that do stuff
+  // and register signatures that said system uses
 
   Scene::~Scene() = default;
+
+  void Scene::Cleanup()
+  {
+
+    auto* ecs = ECS::ECSFacade::GetInstance();
+
+    LOG_DEBUG("Cleaning up scene with {} amount of entities", ecs->GetAliveEntities().size());
+
+    auto entities = ecs->GetAliveEntities();
+    // for (int i = (int)entities.size() - 1; i > 0; --i)
+    for (int i = (int)entities.size(); i-- > 0;)
+    {
+      ecs->DestroyEntity(entities[i]);
+    }
+  }
 
 
   bool Scene::Initialize(const std::string& newScene)
   {
-    ECS::ECSFacade* m_ecsFacade = ECS::ECSFacade::GetInstance();
-    
+    ECS::ECSFacade* ecsFacade = ECS::ECSFacade::GetInstance();
+
     // check if file is correct
     auto fsPath = std::filesystem::path(newScene);
     if (fsPath.extension() != ".lscene") return false; // This have to be done before calling initialize but is here now
@@ -110,7 +114,9 @@ namespace LumiCore::Scene
       else if (prefix == std::string("e")) // Create Object/ model
       {
         // Objects::GameObject object;
-        auto entity = m_ecsFacade->CreateEntity();
+        auto entity = ecsFacade->CreateEntity();
+
+        LOG_DEBUG("Created entity {}", entity);
 
         // get model path
         std::string filePath;
@@ -119,7 +125,7 @@ namespace LumiCore::Scene
         // object.ModelPath = "assets/objects/" + filePath;
         //
         // Add the model component to entity
-        m_ecsFacade->AddComponent(entity, ModelComponent{"assets/objects/" + filePath});
+        ecsFacade->AddComponent(entity, ModelComponent{"assets/objects/" + filePath});
 
         // Get texture if there is a specified
         ss >> filePath;
@@ -131,7 +137,7 @@ namespace LumiCore::Scene
         // if we should override the textures
         if (filePath != "NONE")
         {
-          m_ecsFacade->AddComponent(entity, TextureComponent{"assets/textures/" + filePath});
+          ecsFacade->AddComponent(entity, TextureComponent{"assets/textures/" + filePath});
         }
 
         Transform transform;
@@ -166,52 +172,21 @@ namespace LumiCore::Scene
         }
         transform.Scale = glm::vec3(std::stof(positions[0]), std::stof(positions[1]), std::stof(positions[2]));
 
-
-        m_ecsFacade->AddComponent(entity, transform);
-        // object.Transform = transform;
-        AddToScene(entity, objectType);
+        ecsFacade->AddComponent(entity, transform);
       }
     } // while
       // parse through it
+    LOG_DEBUG("Created scene with {} amount of entities", ecsFacade->GetAliveEntities().size());
     return true;
   }
   bool Scene::IsNotAComment(std::string str)
   {
     return str == "#";
   }
-  void Scene::AddToScene(ECS::Entity entity, const ObjectType type)
-  {
-    // TODO: Check if object is valid
-    switch (type)
-    {
-    case ObjectType::Static:
-      m_worldStatic.emplace_back(entity);
-      break;
-    case ObjectType::Dynamic:
-      m_worldDynamic.emplace_back(entity);
-      break;
-    case ObjectType::None:
-      break;
-    }
-  }
 
   Transform Scene::GetSpawnTransformByIndex(const int index)
   {
     return m_spawnPoints[index % m_spawnPoints.size()];
-  }
-
-  std::vector<ECS::Entity>& Scene::GetObjectsInWorldByType(const ObjectType type)
-  {
-    switch (type)
-    {
-    case ObjectType::Static:
-      return m_worldStatic;
-    case ObjectType::Dynamic:
-      return m_worldDynamic;
-    case ObjectType::None:
-    default:
-      break;
-    }
   }
 
 

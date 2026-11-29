@@ -77,10 +77,10 @@ namespace LumiCore::InputSystem
       InputKeyBind& keydown = m_currentKeysDown[i];
 
       // if the current key down was inputed last frame call hold key event
-      if (Utility::ContainsInVector(m_previousKeysDown, keydown)) m_keybindsHold[keydown].Notify();
+      if (Utility::ContainsInVector(m_previousKeysDown, keydown)) m_keybindsHold[keydown].Notify(1);
       //
       // else it was pressed this frame, and call press key event
-      else m_keybindsPressed[keydown].Notify();
+      else m_keybindsPressed[keydown].Notify(1);
       //
       // add the key to proccessed keys, that we use later for checking if keys has been released
       proccessedKeys.emplace_back(keydown);
@@ -94,7 +94,7 @@ namespace LumiCore::InputSystem
       // If is NOT, then it means that we have released the key and should call Release
       if (!Utility::ContainsInVector(proccessedKeys, keydown))
       {
-        m_keybindsReleased[keydown].Notify();
+        m_keybindsReleased[keydown].Notify(0);
       }
     }
 
