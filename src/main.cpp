@@ -476,6 +476,8 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
 
     ImGui::End();
   }
+  auto* logger = LumiCore::Logger::Logger::GetInstance();
+  logger->DrawLogWindow();
 }
 
 
