@@ -87,6 +87,17 @@ switch between.
 
 ---
 
+# Week 5 
+**Tag Version:** `Week5/ECS`
+
+This week I have implemented a custom made Entity Component System (ECS) for the engine. 
+
+All of the objects in the scene are stored in the world with different kinds of components, that gets added when we load from the scene.
+The player is also a entity that have the compoents of playerComponent and Transform, but it also still have the player struct that stores the camera and intent.
+
+![Week5Progress.](media/Week5ECS.png)
+
+---
 
 
 
