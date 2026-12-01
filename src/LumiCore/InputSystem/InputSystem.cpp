@@ -2,6 +2,7 @@
 #include "../Utility.h"
 
 #include "GLFW/glfw3.h"
+#include "imgui.h"
 
 namespace LumiCore::InputSystem
 {
@@ -25,7 +26,9 @@ namespace LumiCore::InputSystem
   void InputSystem::KeyCallbackStatic(GLFWwindow* window, int key, int scancode, int action, int mods)
   {
     // Do not call this if we are holding the key, as we are processing it in our update
-    if (action == GLFW_REPEAT) return;
+    // Or if the user is focused on a ImGuiWindow
+    if (action == GLFW_REPEAT || ImGui::GetIO().WantCaptureKeyboard) return;
+
     InputSystem* instance = static_cast<InputSystem*>(glfwGetWindowUserPointer(window));
     if (instance) instance->ProcessInput(key, scancode, action, mods);
   }
@@ -71,6 +74,8 @@ namespace LumiCore::InputSystem
 
   void InputSystem::Update()
   {
+    glfwPollEvents();
+
     std::vector<InputKeyBind> proccessedKeys;
 
     // compare current and previus keys

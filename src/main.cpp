@@ -18,7 +18,6 @@
 #include "LumiCore/Shader.h"
 #include "LumiCore/Utility.h"
 #include "LumiCore/logger/Logger.h"
-#include "LumiCore/math.h"
 
 #include <GLFW/glfw3.h>
 #include <format>
@@ -29,7 +28,6 @@
 #include <string>
 #include <vector>
 
-#include "glm/ext/vector_float3.hpp"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -204,45 +202,7 @@ namespace Pipeline
   void GameLogic(const int activePlayers, std::vector<std::unique_ptr<Player>>& players,
                  std::shared_ptr<LumiCore::ECS::Systems::PlayerSystem> playerSystem)
   {
-    constexpr float speed = 0.4f;
-
     playerSystem->UpdateIntent(players);
-
-    /*
-    for (int i = 0; i < players.size(); ++i)
-    {
-      Player* player = players[i].get();
-
-      playerActions& action = player->Action;
-      LumiCore::Camera& camera = player->Camera;
-      auto& pos = player->Position;
-      auto& rot = player->Rotation;
-
-      if (action.yaw != 0)
-      {
-        rot.x += speed * action.yaw;
-      }
-      if (action.pitch != 0)
-      {
-        rot.y += speed * action.pitch;
-      }
-      if (action.moveX != 0)
-      {
-        // Calculate the new camera position after moving player
-        const glm::vec3 forwardDir = LumiCore::Math::CalculateForwardDirectionEuler(rot.x, rot.y);
-        pos += forwardDir * speed * action.moveX;
-      }
-      if (action.moveZ != 0)
-      {
-        const glm::vec3 forwardDir = LumiCore::Math::CalculateForwardDirectionEuler(rot.x, rot.y);
-        pos += LumiCore::Math::CalculateRightDirection(forwardDir, glm::vec3(0, 1, 0) * speed * action.moveZ);
-      }
-
-      action.Reset();
-      camera.SetLocation(pos);
-      camera.SetYaw(rot.x);
-      camera.SetPitch(rot.y);
-    */
   };
 
   // return the aspect ratio
@@ -309,28 +269,6 @@ namespace Pipeline
       shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
 
       renderSystem->Render(shader, resources);
-
-      // if there are more players render them out
-      // if (activePlayers > 1)
-      //{
-      //  Player* other = players[(i + 1) % activePlayers].get();
-
-      //  LumiCore::Model& mesh = resources.Models.Get(other->ModelPath, resources);
-      //  if (!mesh.IsValid()) continue;
-
-      //  glm::mat4 model = glm::mat4(1.0f);
-      //  model = glm::translate(model, other->Position);
-
-      //  model = glm::rotate(model, glm::radians(other->Rotation.x), up);
-      //  model = glm::rotate(model, glm::radians(other->Rotation.y), right);
-      //  model = glm::rotate(model, glm::radians(other->Rotation.z), forward);
-
-      //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-      //  shader.SetMatrix3("u_NormalMatrix", normalMatrix);
-      //  shader.SetMatrix4("u_Model", model);
-
-      //  mesh.Draw(shader);
-      //}
     }
     glDisable(GL_SCISSOR_TEST);
   };
@@ -363,6 +301,13 @@ int main()
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Gamepad control
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable Docking Branch
 
+  // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
+  // ignored. Such as Backspace, CTRL
+  //
+  // Initializes Input system so it is a singleton should only need to do once
+  auto& inputManager = LumiCore::InputSystem::InputSystem::GetInstance()->Initialize(window);
+
+
   // The second parameter will install GLFW callbacks and chain them to ImGui
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init();
@@ -392,10 +337,8 @@ int main()
     return -2;
   }
 
-
   // Initialize ECS and register components that we can use
   auto renderSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::RenderSystem>();
-
   LumiCore::ECS::Signature renderSignature;
   renderSignature.set(ecs->GetComponentType<LumiCore::Transform>());
   renderSignature.set(ecs->GetComponentType<LumiCore::ModelComponent>());
@@ -417,11 +360,6 @@ int main()
 
   bool showAnotherWindow{false};
 
-#pragma region Input System
-  // Initializes Input system so it is a singleton should only need to do once
-  auto& inputManager = LumiCore::InputSystem::InputSystem::GetInstance()->Initialize(window);
-#pragma endregion // Input System
-
   SceneManager.CreateNewPlayer();
   SceneManager.CreateNewPlayer();
 
@@ -436,9 +374,9 @@ int main()
     //// Handle input ////
     //////////////////////
 
-    glfwPollEvents();
     // need to call update so that we can send out the event for the different key states
     inputManager.Update();
+
 
     //////////////////////
     //// Handle Logic ////

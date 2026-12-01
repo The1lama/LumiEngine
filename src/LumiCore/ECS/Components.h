@@ -216,7 +216,6 @@ namespace LumiCore::ECS
   inline ComponentType ComponentManager::GetComponentType()
   {
     const char* typeName = typeid(T).name();
-
     return m_componentTypes[typeName];
   }
 

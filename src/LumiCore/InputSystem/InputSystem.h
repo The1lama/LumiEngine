@@ -16,6 +16,8 @@ namespace LumiCore::InputSystem
   class InputSystem : public Utility::Function::Singleton<InputSystem>
   {
   private:
+    using EventType = Utility::Function::EventSystem<float>;
+
     const std::string Directory = "KeyInputs/";
 
     GLFWwindow* m_window;
@@ -26,9 +28,9 @@ namespace LumiCore::InputSystem
 
     // stores all the keybinds that we have and a event system for them to process
     // BUT THIS IS FFUUUUUCCKKKEDDD, i do not like
-    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<float>> m_keybindsPressed;
-    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<float>> m_keybindsHold;
-    std::unordered_map<InputKeyBind, Utility::Function::EventSystem<float>> m_keybindsReleased;
+    std::unordered_map<InputKeyBind, EventType> m_keybindsPressed;
+    std::unordered_map<InputKeyBind, EventType> m_keybindsHold;
+    std::unordered_map<InputKeyBind, EventType> m_keybindsReleased;
 
     // saves the keys that are currently being used
     std::vector<InputKeyBind> m_currentKeysDown;
@@ -93,15 +95,15 @@ namespace LumiCore::InputSystem
     switch (state)
     {
     case EKeyState::Released:
-      m_keybindsReleased.try_emplace(keyBind, Utility::Function::EventSystem<float>());
+      m_keybindsReleased.try_emplace(keyBind, EventType());
       m_keybindsReleased[keyBind].Attach(function);
       return true;
     case EKeyState::Pressed:
-      m_keybindsPressed.try_emplace(keyBind, Utility::Function::EventSystem<float>());
+      m_keybindsPressed.try_emplace(keyBind, EventType());
       m_keybindsPressed[keyBind].Attach(function);
       return true;
     case EKeyState::Hold:
-      m_keybindsHold.try_emplace(keyBind, Utility::Function::EventSystem<float>());
+      m_keybindsHold.try_emplace(keyBind, EventType());
       m_keybindsHold[keyBind].Attach(function);
       return true;
     }
