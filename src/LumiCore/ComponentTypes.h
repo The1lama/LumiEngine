@@ -17,16 +17,12 @@ namespace LumiCore
     glm::vec3 Position{0};
     glm::vec3 Rotation{0};
     glm::vec3 Scale{1};
+    std::string Name;
   };
 
   struct ModelComponent
   {
     std::string Path;
-  };
-
-  struct NameComponent
-  {
-    std::string Name;
   };
 
   struct PlayerComponent

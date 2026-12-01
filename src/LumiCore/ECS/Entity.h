@@ -16,7 +16,7 @@ namespace LumiCore::ECS
     std::stack<Entity> m_freeEntities;
     std::array<Signature, MaxEntities> m_signatures;
     std::vector<Entity> m_aliveEntities;
-    uint32_t m_livingEntityCount {0};
+    uint32_t m_livingEntityCount{0};
 
   public:
     EntityManager();
@@ -49,6 +49,13 @@ namespace LumiCore::ECS
     Signature GetSignature(Entity entity);
 
     const std::vector<Entity>& GetAliveEntities() const;
+
+    /**
+     * Checks if the entity is alive
+     *
+     * @ return bool: If the entity is alive
+     */
+    bool IsValidEntity(Entity entity) const;
   };
 
 } // namespace LumiCore::ECS

@@ -33,6 +33,11 @@ namespace LumiCore::ECS
     return m_entityManager->GetAliveEntities();
   }
 
+  bool ECSFacade::IsValidEntity(Entity entity) const
+  {
+    return m_entityManager->IsValidEntity(entity);
+  }
+
 
 #pragma endregion // entity
 

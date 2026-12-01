@@ -34,6 +34,13 @@ namespace LumiCore::ECS
 
     const std::vector<Entity>& GetAliveEntities() const;
 
+    /**
+     * Checks if the entity is alive
+     *
+     * @ return bool: If the entity is alive
+     */
+    bool IsValidEntity(Entity entity) const;
+
     // Component
     template <typename T>
     void RegisterComponent();
@@ -60,6 +67,9 @@ namespace LumiCore::ECS
     template <typename T>
     void SetSystemSignature(Signature signature);
   };
+
+  //// FUNCTIONS ////
+
   template <typename T>
   inline bool ECSFacade::EntityHasComponent(Entity entity)
   {
@@ -96,7 +106,6 @@ namespace LumiCore::ECS
   {
     return m_componentManager->GetComponentType<T>();
   }
-
 
   template <typename T>
   inline void ECSFacade::RemoveComponent(Entity entity)

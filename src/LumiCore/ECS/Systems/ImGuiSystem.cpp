@@ -7,26 +7,35 @@
 namespace LumiCore::ECS::Systems
 {
 
-  void LumiCore::ECS::Systems::ImGuiSystem::ListAllPlacedEntities()
+  void LumiCore::ECS::Systems::ImGuiSystem::ListAllPlacedEntities(Entity& selectedReference)
   {
-
     auto* ecs = ECSFacade::GetInstance();
-    ImGui::Text("Entities alive: %zu", ecs->GetAliveEntities().size());
+    ImGui::Text("Entity Count: %zu", ecs->GetAliveEntities().size());
+    ImGui::Separator();
 
-    if (ImGui::CollapsingHeader("Entities", m_collapseEntityHeader))
+    int index{0};
+    for (const auto entity : Entities)
     {
+      ImGui::PushID(index);
 
-      for (const auto entity : Entities)
+      LumiCore::Transform transform = ecs->GetComponent<LumiCore::Transform>(entity);
+
+      if (ImGui::Selectable(transform.Name.c_str()))
       {
-        LumiCore::Transform transform = ecs->GetComponent<LumiCore::Transform>(entity);
-        LumiCore::NameComponent entityName = ecs->GetComponent<LumiCore::NameComponent>(entity);
-
-        std::string entityTransform =
-            std::format("{}: pos {},{},{}: rot {},{},{}: scale: {},{},{}", entityName.Name, transform.Position.x,
-                        transform.Position.y, transform.Position.z, transform.Rotation.x, transform.Rotation.y,
-                        transform.Rotation.z, transform.Scale.x, transform.Scale.y, transform.Scale.z);
-        ImGui::Text("%s", entityTransform.c_str());
+        LOG_WARNING("{} has been clicked", transform.Name);
+        selectedReference = entity;
       }
+
+      /*
+      std::string entityTransform =
+          std::format("{}: pos {},{},{}: rot {},{},{}: scale: {},{},{}", transform.Name, transform.Position.x,
+                      transform.Position.y, transform.Position.z, transform.Rotation.x, transform.Rotation.y,
+                      transform.Rotation.z, transform.Scale.x, transform.Scale.y, transform.Scale.z);
+      ImGui::Text("%s", entityTransform.c_str());
+      */
+      ++index;
+
+      ImGui::PopID();
     }
   }
 
