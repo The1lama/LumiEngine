@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Utility/Singleton.h"
+#include "../logger/Logger.h"
 #include "Components.h"
 #include "ECSTypes.h"
 #include "Entity.h"
@@ -75,6 +76,7 @@ namespace LumiCore::ECS
   {
     return m_entityManager->GetSignature(entity).test(GetComponentType<T>());
   }
+
 #pragma region Component
 
   template <typename T>
@@ -86,6 +88,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline void ECSFacade::AddComponent(Entity entity, T component)
   {
+    LOG_DEBUG("Adding enityt with component");
     m_componentManager->AddComponent(entity, component);
 
     auto signature = m_entityManager->GetSignature(entity);

@@ -69,7 +69,7 @@ namespace LumiCore::Scene
       }
       else if (prefix == std::string("sp")) // spawn point, is in a vector as there could be more SpawnPoints in scene
       {
-        Transform transfrom;
+        Transform transfrom{};
         std::string stringTransform;
 
         // Get Position
@@ -115,7 +115,7 @@ namespace LumiCore::Scene
         auto entity = ecsFacade->CreateEntity();
         LOG_DEBUG("Created entity {}", entity);
 
-        Transform transform;
+        Transform transform{};
 
         // Get Entity name
         std::string output;
@@ -124,25 +124,28 @@ namespace LumiCore::Scene
         transform.Name = output;
 
         // get model path
+        std::string model;
+        ss >> model;
         ss >> output;
+
+        output = "assets/textures/" + output;
+        if (output == "assets/textures/NONE")
+        {
+          output = "---";
+        }
 
         // object.ModelPath = "assets/objects/" + filePath;
         //
         // Add the model component to entity
-        ecsFacade->AddComponent(entity, ModelComponent{"assets/objects/" + output});
+        ecsFacade->AddComponent(entity, ModelComponent{"assets/objects/" + model, output});
 
         // Get texture if there is a specified
-        ss >> output;
         //
         // if (filePath != "NONE") object.TexturePath = "assets/textures/" + filePath;
         //
         // only add a texture component if we want to override the texture on the model.
         // else we will not add the texture component to the entity, and on render we handel
         // if we should override the textures
-        if (output != "NONE")
-        {
-          ecsFacade->AddComponent(entity, TextureComponent{"assets/textures/" + output});
-        }
 
         ss >> output;
         std::vector<std::string> positions = LumiCore::Utility::SplitString(output, ",");

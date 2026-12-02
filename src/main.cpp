@@ -302,7 +302,6 @@ int main()
   auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
   ecs->Initialize();
 
-  Editor::Window imGuiWindows;
 
   LumiCore::Scene::SceneManager SceneManager;
   {
@@ -314,6 +313,10 @@ int main()
       return -1;
     }
   }
+  SceneManager.CreateNewPlayer();
+  //  SceneManager.CreateNewPlayer();
+  
+  Editor::Window imGuiWindows;
 
   LumiCore::Resources::AssetManagers resources;
 
@@ -343,8 +346,6 @@ int main()
 
   bool showAnotherWindow{false};
 
-  SceneManager.CreateNewPlayer();
-  //  SceneManager.CreateNewPlayer();
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window))

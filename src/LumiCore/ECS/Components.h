@@ -3,6 +3,7 @@
 #include "../ComponentTypes.h"
 #include "ECSTypes.h"
 
+#include "../logger/Logger.h"
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -194,6 +195,7 @@ namespace LumiCore::ECS
 
     // Only increment to next component type if we successfully added in a new component type
     if (componentTypeSuccess && componentArraySuccsess) ++m_nextComponentType;
+    LOG_DEBUG("Add component: {} and was successfull {}", typeName, componentArraySuccsess && componentTypeSuccess);
   }
 
   template <typename T>
@@ -216,7 +218,11 @@ namespace LumiCore::ECS
   inline ComponentType ComponentManager::GetComponentType()
   {
     const char* typeName = typeid(T).name();
-    return m_componentTypes[typeName];
+
+    auto it = m_componentTypes.find(typeName);
+    assert(it != m_componentTypes.end() && "Component not registered before use.");
+
+    return it->second;
   }
 
 

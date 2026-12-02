@@ -36,17 +36,26 @@ namespace Editor
 
     if (ecs->IsValidEntity(m_selectedEntity))
     {
-      auto transform = ecs->GetComponent<LumiCore::Transform>(m_selectedEntity);
 
       // Get all components that the entity has
 
       // Then display it in the Inspector Window
 
-      ImGui::Text("This is the Inspector Window ");
+      ecs->GetComponent<LumiCore::Transform>(m_selectedEntity).DrawInspector();
 
-      ImGui::Text("Current selected entity: ");
-      ImGui::SameLine();
-      ImGui::Text("%s", transform.Name.c_str());
+      ImGui::Separator();
+
+      if (ecs->EntityHasComponent<LumiCore::ModelComponent>(m_selectedEntity))
+      {
+        ecs->GetComponent<LumiCore::ModelComponent>(m_selectedEntity).DrawInspector();
+      }
+
+      ImGui::Separator();
+
+      if (ecs->EntityHasComponent<LumiCore::PlayerComponent>(m_selectedEntity))
+      {
+        ecs->GetComponent<LumiCore::PlayerComponent>(m_selectedEntity).DrawInspector();
+      }
     }
 
     ImGui::End();
@@ -61,7 +70,7 @@ namespace Editor
   void Window::DrawWindows()
   {
     Hierarchy();
-    // Inspector();
+    Inspector();
     Console();
   }
 

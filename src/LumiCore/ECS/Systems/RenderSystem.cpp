@@ -28,11 +28,10 @@ namespace LumiCore::ECS::Systems
       auto& transformComponent = facade->GetComponent<Transform>(entity);
 
       Texture texture;
-      if (facade->EntityHasComponent<TextureComponent>(entity))
+      if (!modelComponent.TexturePath.empty() && !(modelComponent.TexturePath == "---"))
       {
-        auto& textureComponent = facade->GetComponent<TextureComponent>(entity);
         // do override the model texture somehow
-        texture = resources.Textures.Get(textureComponent.Path, resources);
+        texture = resources.Textures.Get(modelComponent.TexturePath, resources);
       }
 
       glActiveTexture(GL_TEXTURE0);
@@ -51,7 +50,7 @@ namespace LumiCore::ECS::Systems
       shader.SetMatrix4("u_Model", modelMatrix);
 
       // Get model from resource manager
-      auto& model = resources.Models.Get(modelComponent.Path, resources);
+      auto& model = resources.Models.Get(modelComponent.ModelPath, resources);
 
       model.Draw(shader);
     }

@@ -187,5 +187,23 @@ namespace LumiCore::Utility
     return str;
   }
 
+  inline std::vector<std::string> GetAllItemsFromDirectory(const std::string& path,
+                                                           const std::vector<std::string>& extentions = {})
+  {
+    std::vector<std::string> files;
+
+    // If we don't specify what file extentions we want to use, include all files in path
+
+    // Need to traverse inside directories/subfolders
+
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path))
+    {
+      const std::filesystem::path file = entry.path();
+
+      if (extentions.empty() || IsValidFile(file, extentions)) files.emplace_back(file);
+    }
+    return files;
+  }
+
 
 } // namespace LumiCore::Utility
