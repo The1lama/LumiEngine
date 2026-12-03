@@ -26,6 +26,8 @@ namespace LumiCore::ECS
     ECSFacade();
     ~ECSFacade();
 
+    void Shutdown();
+
     // Entity
     void Initialize();
 
@@ -49,8 +51,12 @@ namespace LumiCore::ECS
     template <typename T>
     void AddComponent(Entity entity, T component);
 
+    void AddComponent(Entity entity, std::string componentStringName);
+
     template <typename T>
     inline ComponentType GetComponentType();
+
+    std::vector<std::string> GetAllComponentByString() const;
 
     template <typename T>
     void RemoveComponent(Entity entity);
@@ -60,6 +66,8 @@ namespace LumiCore::ECS
 
     template <typename T>
     bool EntityHasComponent(Entity entity);
+
+    bool EntityHasComponent(Entity entity, const std::string& componentName);
 
     // Systems
     template <typename T>
@@ -88,7 +96,6 @@ namespace LumiCore::ECS
   template <typename T>
   inline void ECSFacade::AddComponent(Entity entity, T component)
   {
-    LOG_DEBUG("Adding enityt with component");
     m_componentManager->AddComponent(entity, component);
 
     auto signature = m_entityManager->GetSignature(entity);

@@ -1,12 +1,10 @@
 #pragma once
 
 #include "Utility.h"
-#include "glm/detail/qualifier.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include "imgui.h"
 #include "imgui_stdlib.h"
-#include "logger/Logger.h"
 #include <string>
 #include <vector>
 
@@ -32,14 +30,14 @@ namespace LumiCore
   class Transform : public BaseComponent
   {
   public:
-    Transform(glm::vec3 position, glm::vec3 rotation, glm::vec3 scale, std::string name = "") :
+    Transform(glm::vec3 position, glm::vec3 rotation, glm::vec3 scale, std::string name = "Default Name") :
         Position(position), Rotation(rotation), Scale(scale), Name(name) {};
     Transform() = default;
 
     glm::vec3 Position{0};
     glm::vec3 Rotation{0};
     glm::vec3 Scale{1};
-    std::string Name;
+    std::string Name = "Default Name";
 
     void DrawInspector() override
     {
@@ -99,9 +97,22 @@ namespace LumiCore
       {
         if (mValidModels.empty()) SetValidModelPaths();
 
+        static ImGuiTextFilter filter;
+        if (ImGui::IsWindowAppearing())
+        {
+          ImGui::SetKeyboardFocusHere();
+          filter.Clear();
+        }
+
+        ImGui::SetNextItemShortcut(ImGuiMod_Ctrl | ImGuiKey_F);
+        ImGui::SetNextItemWidth(255);
+        filter.Draw();
+
         for (int i = 0; i < mValidModels.size(); ++i)
         {
           const std::string& file = mValidModels[i];
+          if (!filter.PassFilter(file.c_str())) continue;
+
           const bool isSelected = file == ModelPath;
 
           ImGui::PushID(i);
@@ -122,9 +133,22 @@ namespace LumiCore
       {
         if (mValidTextures.empty()) SetValidTexturePaths();
 
+        static ImGuiTextFilter filter;
+        if (ImGui::IsWindowAppearing())
+        {
+          ImGui::SetKeyboardFocusHere();
+          filter.Clear();
+        }
+
+        ImGui::SetNextItemShortcut(ImGuiMod_Ctrl | ImGuiKey_F);
+        ImGui::SetNextItemWidth(255);
+        filter.Draw();
+
         for (int i = 0; i < mValidTextures.size(); ++i)
         {
           const std::string& file = mValidTextures[i];
+          if (!filter.PassFilter(file.c_str())) continue;
+
           const bool isSelected = file == TexturePath;
 
           ImGui::PushID(i);
@@ -147,11 +171,10 @@ namespace LumiCore
     PlayerComponent(unsigned int playerIndex) : Id(playerIndex) {};
     PlayerComponent() = default;
 
-    unsigned int Id;
+    unsigned int Id = -1;
     void DrawInspector() override
     {
       ImGui::Text("Player Component");
-      ImGui::NewLine();
       ImGui::Text("Player index: %i", Id);
     }
   };

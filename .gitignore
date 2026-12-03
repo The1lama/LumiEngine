@@ -33,3 +33,4 @@ Thumbs.db
 # NVIM Stuff & Misc
 .harper-dictionary.txt
 diff.log
+imgui.ini
