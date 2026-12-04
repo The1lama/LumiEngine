@@ -1,3 +1,25 @@
+#include "LumiCore/ECS/Systems/ImGuiSystem.h"
+#include "LumiCore/Editor/EditorWindows.h"
+#define STB_IMAGE_IMPLEMENTATION
+
+#include "LumiCore/Camera.h"
+#include "LumiCore/ComponentTypes.h"
+#include "LumiCore/ECS/ECSTypes.h"
+#include "LumiCore/ECS/EcsFacade.h"
+#include "LumiCore/ECS/Systems/PlayerSystem.h"
+#include "LumiCore/ECS/Systems/RenderSystem.h"
+#include "LumiCore/EngineSettings.h"
+#include "LumiCore/InputSystem/InputSystem.h"
+#include "LumiCore/Mesh.h"
+#include "LumiCore/Model.h"
+#include "LumiCore/ResourceManager.h"
+#include "LumiCore/Scene/Objects.h"
+#include "LumiCore/Scene/Scene.h"
+#include "LumiCore/Scene/SceneManager.h"
+#include "LumiCore/Shader.h"
+#include "LumiCore/Utility.h"
+#include "LumiCore/logger/Logger.h"
+
 #include <GLFW/glfw3.h>
 #include <format>
 #include <glad/glad.h>
@@ -6,558 +28,427 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "LumiCore/Model.h"
-#include "LumiCore/ResourceManager.h"
-#include "glm/ext/matrix_float3x3.hpp"
-#include "glm/matrix.hpp"
 
-#define STB_IMAGE_IMPLEMENTATION
-#include "LumiCore/Camera.h"
-#include "LumiCore/Mesh.h"
-#include "LumiCore/Shader.h"
-#include "LumiCore/Utility.h"
-#include "LumiCore/logger/Logger.h"
-#include "glm/ext/matrix_transform.hpp"
-#include "glm/ext/vector_float3.hpp"
-#include "glm/trigonometric.hpp"
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
 
-void glfwErrorCallback(int error, const char* description)
+namespace WindowOpenGL
 {
-  LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("GLFW error ({}): {}", error, description));
-}
-
-void framebufferSizeCallback(GLFWwindow*, int width, int height) { glViewport(0, 0, width, height); }
-
-struct EditorSettings
-{
-  int windowWidth = 640;
-  int windowHeight = 480;
-  const char* windowTitle = "LumiEngine";
-};
-
-void SwitchRenderingMode();
-
-bool processInput(GLFWwindow* window, bool& bToggleColor, bool& bSwitchDrawMode, bool& bSwitchProjectionMatrix)
-{
-  bool hasPressed = false;
-
-  // Change color on object //
-  if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+  void GlfwErrorCallback(int error, const char* description)
   {
-    hasPressed = true;
-    bToggleColor = false;
-  }
-  if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_RELEASE)
-  {
-    bToggleColor = true;
+    LOG(LumiCore::Logger::ELogVerbose::ERROR, "GLFW error ({}): {}", error, description);
   }
 
-  // Draw mode switch //
-  if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS)
+  void FramebufferSizeCallback(GLFWwindow*, int width, int height)
   {
-    hasPressed = true;
-    if (bSwitchDrawMode == false)
-      SwitchRenderingMode();
-    bSwitchDrawMode = true;
-  }
-  if (glfwGetKey(window, GLFW_KEY_1) == GLFW_RELEASE)
-  {
-    bSwitchDrawMode = false;
+    glViewport(0, 0, width, height);
   }
 
-  // Projection matrix switch //
-  if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS)
+  static int renderingModeIndex;
+  void SwitchRenderingMode()
   {
-    hasPressed = true;
-    bSwitchProjectionMatrix = true;
-  }
-  if (glfwGetKey(window, GLFW_KEY_2) == GLFW_RELEASE)
-  {
-    bSwitchProjectionMatrix = false;
+    renderingModeIndex = renderingModeIndex + 1 < 3 ? renderingModeIndex + 1 : 0;
+
+    if (renderingModeIndex == 0) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); // fill in the triangles
+    else if (renderingModeIndex == 1) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); // draws in wire frame mode
+    else glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); // draws vertex points
   }
 
-  return hasPressed;
-}
+  void GlDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei lenght, const char* message,
+                     const void* userParam)
+  {
+    if (id == 131169 || id == 131185 || id == 131218 || id == 131204 || id == 131139) return;
 
-void glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei lenght, const char* message,
-                   const void* userParam)
+    LOG(LumiCore::Logger::ELogVerbose::ERROR, "---------------");
+    LOG(LumiCore::Logger::ELogVerbose::ERROR, "Debug Message ({}): {}", id, message);
+
+    switch (source)
+    {
+    case GL_DEBUG_SOURCE_API:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: API");
+      break;
+    case GL_DEBUG_SOURCE_WINDOW_SYSTEM:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Window System");
+      break;
+    case GL_DEBUG_SOURCE_SHADER_COMPILER:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Shader Compiler");
+      break;
+    case GL_DEBUG_SOURCE_THIRD_PARTY:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Third Party");
+      break;
+    case GL_DEBUG_SOURCE_APPLICATION:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Application");
+      break;
+    case GL_DEBUG_SOURCE_OTHER:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Other");
+      break;
+    }
+
+    switch (type)
+    {
+    case GL_DEBUG_TYPE_ERROR:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Error");
+      break;
+    case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Deprecated Behavior");
+      break;
+    case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Undefined Behavior");
+      break;
+    case GL_DEBUG_TYPE_PORTABILITY:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Portability");
+      break;
+    case GL_DEBUG_TYPE_PERFORMANCE:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Performance");
+      break;
+    case GL_DEBUG_TYPE_MARKER:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Marker");
+      break;
+    case GL_DEBUG_TYPE_PUSH_GROUP:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Push Group");
+      break;
+    case GL_DEBUG_TYPE_POP_GROUP:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Pop Group");
+      break;
+    case GL_DEBUG_TYPE_OTHER:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Other");
+      break;
+    }
+
+    switch (severity)
+    {
+    case GL_DEBUG_SEVERITY_HIGH:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: High");
+      break;
+    case GL_DEBUG_SEVERITY_MEDIUM:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: Medium");
+      break;
+    case GL_DEBUG_SEVERITY_LOW:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: Low");
+      break;
+    case GL_DEBUG_SEVERITY_NOTIFICATION:
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: Notification");
+      break;
+    }
+  }
+
+  GLFWwindow* InitializeWindow()
+  {
+    /* Initialize the library */
+    if (!glfwInit())
+    {
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Failed to initialize GLFW");
+      return nullptr;
+    }
+
+    glfwSetErrorCallback(GlfwErrorCallback);
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
+
+    /* Create a windowed mode window and its OpenGL context */
+    GLFWwindow* window =
+        glfwCreateWindow(LumiEngine::windowWidth, LumiEngine::windowHeight, LumiEngine::windowTitle, nullptr, nullptr);
+
+    if (!window)
+    {
+      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Something on window initialize went wrong");
+      glfwTerminate();
+      return nullptr;
+    }
+
+    /* Make the window's context current */
+    glfwMakeContextCurrent(window);
+    glfwSetFramebufferSizeCallback(window, FramebufferSizeCallback);
+    glfwSwapInterval(1);
+
+    const int loadedVersion = gladLoadGL();
+    if (loadedVersion == 0)
+    {
+      LOG_ERROR("Failed to load OpenGL functions with GLAD");
+      glfwDestroyWindow(window);
+      glfwTerminate();
+      return nullptr;
+    }
+
+    int flags;
+    glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
+    if (flags & GL_CONTEXT_FLAG_DEBUG_BIT)
+    {
+      LOG_DEBUG("initialize debug output");
+      glEnable(GL_DEBUG_OUTPUT);
+      glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+      glDebugMessageCallback(GlDebugOutput, nullptr);
+      glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
+    }
+    return window;
+  };
+} // namespace WindowOpenGL
+
+namespace Pipeline
 {
-  if (id == 131169 || id == 131185 || id == 131218 || id == 131204)
-    return;
 
-  LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("---------------"));
-  LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Debug Message ({}): {}", id, message));
-
-  switch (source)
+  // return the aspect ratio
+  float UpdateViewPort(GLFWwindow* window, const int playerIndex, const int activePlayers)
   {
-  case GL_DEBUG_SOURCE_API:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Source: API"));
-    break;
-  case GL_DEBUG_SOURCE_WINDOW_SYSTEM:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Source: Window System"));
-    break;
-  case GL_DEBUG_SOURCE_SHADER_COMPILER:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Source: Shader Compiler"));
-    break;
-  case GL_DEBUG_SOURCE_THIRD_PARTY:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Source: Third Party"));
-    break;
-  case GL_DEBUG_SOURCE_APPLICATION:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Source: Application"));
-    break;
-  case GL_DEBUG_SOURCE_OTHER:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Source: Other"));
-    break;
+    // DO MATH for dividing up the window into a split screen
+    int windowWidth;
+    int windowHeight;
+    glfwGetFramebufferSize(window, &windowWidth, &windowHeight);
+
+    if (windowHeight <= 0 || windowWidth <= 0) return 1.0f;
+
+    const bool isPlayerOne = playerIndex == 0;
+    const int halftWidth = windowWidth / 2;
+
+    // BOTTOM X
+    const int bottomX = (activePlayers < 2) ? 0 : (isPlayerOne ? 0 : halftWidth);
+
+    // TOP X
+    const int topX = (activePlayers < 2) ? windowWidth : (isPlayerOne ? halftWidth : windowWidth);
+    const int viewportWidth = topX - bottomX;
+
+    // Change the viewport for the screen
+    glViewport(bottomX, 0, viewportWidth, windowHeight);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(bottomX, 0, viewportWidth,
+              windowHeight); // The area we should divide the screen up, same as the viewport
+
+    if (isPlayerOne) glClearColor(0.3f, .0f, .0f, 1.0f);
+    else glClearColor(0.0f, .0f, .3f, 1.0f);
+
+    /// DO THE RENDERING HERE ///
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // return aspect ratio
+    return (float)viewportWidth / (float)windowHeight;
   }
 
-  switch (type)
+  // Render the screen
+  void RenderPlay(GLFWwindow* window, Shader& shader, const int activePlayers,
+                  std::vector<std::unique_ptr<PlayerStuff::Player>>& players, LumiCore::Scene::Scene& scene,
+                  LumiCore::Resources::AssetManagers& resources,
+                  std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem)
   {
-  case GL_DEBUG_TYPE_ERROR:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Error"));
-    break;
-  case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Deprecated Behavior"));
-    break;
-  case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Undefined Behavior"));
-    break;
-  case GL_DEBUG_TYPE_PORTABILITY:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Portability"));
-    break;
-  case GL_DEBUG_TYPE_PERFORMANCE:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Performance"));
-    break;
-  case GL_DEBUG_TYPE_MARKER:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Marker"));
-    break;
-  case GL_DEBUG_TYPE_PUSH_GROUP:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Push Group"));
-    break;
-  case GL_DEBUG_TYPE_POP_GROUP:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Pop Group"));
-    break;
-  case GL_DEBUG_TYPE_OTHER:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Type: Other"));
-    break;
-  }
 
-  switch (severity)
-  {
-  case GL_DEBUG_SEVERITY_HIGH:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Serverity: High"));
-    break;
-  case GL_DEBUG_SEVERITY_MEDIUM:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Serverity: Medium"));
-    break;
-  case GL_DEBUG_SEVERITY_LOW:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Serverity: Low"));
-    break;
-  case GL_DEBUG_SEVERITY_NOTIFICATION:
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, std::format("Serverity: Notification"));
-    break;
-  }
-}
+    glClearColor(.1f, .09f, .12f, 1.0f);
+    glEnable(GL_DEPTH_TEST);
 
-static int renderingModeIndex;
-void SwitchRenderingMode()
-{
-  renderingModeIndex = renderingModeIndex + 1 < 3 ? renderingModeIndex + 1 : 0;
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
 
-  if (renderingModeIndex == 0)
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); // fill in the triangles
-  else if (renderingModeIndex == 1)
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); // draws in wireframe mode
-  else
-    glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); // draws vertex points
-};
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-namespace Objects
-{
+    shader.Use();
+    for (int i = 0; i < activePlayers; ++i)
+    {
+      PlayerStuff::Player* player = players[i].get();
 
-enum EObjectType
-{
-  NONE,
-  ROTATE,
-};
+      // Maybe change view port, then we also need to change the aspect ratio
+      player->Camera.SetAspectRatio(UpdateViewPort(window, i, activePlayers));
 
-struct Transform
-{
-  glm::vec3 Position;
-  glm::vec3 Rotation;
-  glm::vec3 Scale;
-};
+      shader.SetMatrix4("u_View", player->Camera.GetViewMatrix());
+      shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
 
-struct GameObject
-{
-  std::shared_ptr<LumiCore::Model> model;
-  EObjectType type;
-  Transform transform;
-};
+      renderSystem->Render(shader, resources);
+    }
 
-} // namespace Objects
+    glDisable(GL_SCISSOR_TEST);
+  };
+
+} // namespace Pipeline
+
+void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io);
 
 int main()
 {
   LOG(LumiCore::Logger::ELogVerbose::INFO, "Debugger initialized");
 
-#pragma region Init
-  /* Initialize the library */
-  if (!glfwInit())
-  {
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, "Failed to initialize GLFW");
-    return -1;
-  }
-
-  glfwSetErrorCallback(glfwErrorCallback);
-
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
-  glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-  EditorSettings settings;
-
-  glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
-
-  /* Create a windowed mode window and its OpenGL context */
-  GLFWwindow* window =
-      glfwCreateWindow(settings.windowWidth, settings.windowHeight, settings.windowTitle, nullptr, nullptr);
-
+  GLFWwindow* window = WindowOpenGL::InitializeWindow();
   if (!window)
   {
-    LOG(LumiCore::Logger::ELogVerbose::ERROR, "Something on window initialize went wrong");
-    glfwTerminate();
+    LOG_ERROR("Could not Initialize OpenGL or Window");
     return -1;
   }
 
-  /* Make the window's context current */
-  glfwMakeContextCurrent(window);
-  glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
-  glfwSwapInterval(1);
+  LOG_INFO("OpenGL: {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
+  LOG_INFO("Renderer: {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 
-  // window cache size
-  int cacheWindowWitdh;
-  int cacheWindowHeigh;
-  glfwGetFramebufferSize(window, &cacheWindowWitdh, &cacheWindowHeigh);
 
-  const int loadedVersion = gladLoadGL();
-  if (loadedVersion == 0)
+  //// ImGui Initialization ////
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard control
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Gamepad control
+  io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable Docking Branch
+
+  // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
+  // ignored. Such as Backspace, CTRL
+  //
+  // Initializes Input system so it is a singleton should only need to do once
+  auto& inputManager = LumiCore::InputSystem::InputSystem::GetInstance()->Initialize(window);
+
+
+  // The second parameter will install GLFW callbacks and chain them to ImGui
+  ImGui_ImplGlfw_InitForOpenGL(window, true);
+  ImGui_ImplOpenGL3_Init();
+
+  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
+  ecs->Initialize();
+
+
+  LumiCore::Scene::SceneManager SceneManager;
   {
-    LOG_ERROR("Failed to load OpenGL functions with GLAD");
-    glfwDestroyWindow(window);
-    glfwTerminate();
-    return 1;
+    const std::vector<std::string> allscenes = SceneManager.GetAllScenes();
+    std::string level = std::string("cats.lscene"); // main.lscene // guy.lscene // cats.lscene
+    if (const LumiCore::Scene::Scene* scene = SceneManager.SwitchScene(level); scene == nullptr)
+    {
+      glfwTerminate();
+      return -1;
+    }
   }
+  SceneManager.CreateNewPlayer();
+  //  SceneManager.CreateNewPlayer();
+  
+  Editor::Window imGuiWindows;
 
-  int flags;
-  glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
-  if (flags & GL_CONTEXT_FLAG_DEBUG_BIT)
-  {
-    LOG_DEBUG("initialize debug output");
-    glEnable(GL_DEBUG_OUTPUT);
-    glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
-    glDebugMessageCallback(glDebugOutput, nullptr);
-    glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
-  }
-
-  ///////////////
-#pragma endregion Init
-
-  /// Colors ///
-  glm::vec3 redColor = glm::vec3(1.0f, 0.0f, 0.0f);
-  glm::vec3 greenColor = glm::vec3(0.0f, 1.0f, 0.0f);
-  glm::vec3 blueColor = glm::vec3(0.0f, 0.0f, 1.0f);
-  glm::vec3 blackColor = glm::vec3(0.0f, 0.0f, 0.0f);
-
-  LumiCore::Texture uvTexture;
-  uvTexture.id = LumiCore::Utility::GenerateTexture("uvTest.png", "assets/textures");
-  uvTexture.type = "material";
-
-  LumiCore::Texture noiseTexture;
-  noiseTexture.id = LumiCore::Utility::GenerateTexture("noise.jpg", "assets/textures");
-  noiseTexture.type = "material";
-
-#pragma region MeshObjects
-  std::vector<LumiCore::Texture> textures{uvTexture};
-
-  LumiCore::Resources::ResourceManager RM;
-
-  std::vector<Objects::GameObject> renderObjects;
-
-  glm::vec3 halfScale(0.5f, 0.5f, 0.5f);
-
-  { // Barrel
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects/barrel/Barrel.obj", textures);
-    object.transform = {glm::vec3(-2.0f, 0.8f, 0.0f), glm::vec3(0, 0, 0), halfScale};
-    object.type = Objects::ROTATE;
-    renderObjects.push_back(object);
-  }
-
-  { // Maxwell 1
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects//cat/Maxwell.obj", textures);
-    object.transform = {glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0, 0, 0), halfScale};
-    object.type = Objects::ROTATE;
-    renderObjects.push_back(object);
-  }
-  { // Maxwell 2
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects//cat/Maxwell.obj", textures);
-    object.transform = {glm::vec3(2.0f, 0.8f, 0.0f), glm::vec3(0, 64, 0), halfScale};
-    object.type = Objects::NONE;
-    renderObjects.push_back(object);
-  }
-  { // Guy
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects/guy/MaleVillager.obj", textures);
-    object.transform = {glm::vec3(-2.0f, -1.5f, .0f), glm::vec3(0, 45.f, 0), halfScale};
-    object.type = Objects::NONE;
-    renderObjects.push_back(object);
-  }
-  { // TallBuilding02
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects/building/TallBuilding02.obj", textures);
-    object.transform = {glm::vec3(2.0f, -2.0f, 0.0f), glm::vec3(0.f), halfScale * 0.2f};
-    object.type = Objects::ROTATE;
-    renderObjects.push_back(object);
-  }
-  { // SmallBuilding02
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects/smallBuilding/SmallBuilding02.obj", textures);
-    object.transform = {glm::vec3(0.0f, -2.0f, 0.0f), glm::vec3(0.f), halfScale * 0.4f};
-    object.type = Objects::ROTATE;
-    renderObjects.push_back(object);
-  }
-  { // FILE NOT FOUND
-    Objects::GameObject object;
-    object.model = RM.GetModel("assets/objects/building/TallBuilding02", textures);
-    object.transform = {glm::vec3(2.0f, -0.7f, 0.0f), glm::vec3(90.f), halfScale * 0.2f};
-    object.type = Objects::ROTATE;
-    renderObjects.push_back(object);
-  }
-
-  // std::shared_ptr<LumiCore::Model> barrel = RM.GetModel("assets/objects/barrel/Barrel.obj", textures);
-  // std::shared_ptr<LumiCore::Model> cat = RM.GetModel("assets/objects/cat/Maxwell.obj", textures);
-  // std::shared_ptr<LumiCore::Model> cat2 = RM.GetModel("assets/objects/cat/Maxwell.obj", textures);
-  // std::shared_ptr<LumiCore::Model> tallBuilding = RM.GetModel("assets/objects/building/TallBuilding02.obj",
-  // textures); std::shared_ptr<LumiCore::Model> guy = RM.GetModel("assets/objects/guy/MaleVillager.obj", textures);
-  // std::shared_ptr<LumiCore::Model> smallBuilding =
-  //    RM.GetModel("assets/objects/smallBuilding/SmallBuilding02.obj", textures);
-
-#pragma endregion MeshObjects
-
-  /////////////// PROJECTION ///////////////
-
-  glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 6.0f);
-
-  const auto fov = glm::radians(45.0f);
-  int frameWidth, frameHeight;
-  glfwGetFramebufferSize(window, &frameWidth, &frameHeight);
-  float aspectRatio = (float)frameWidth / (float)frameHeight;
-
-  constexpr float nearPlane = 0.01f;
-  constexpr float farPlane = 100.0f;
-  LumiCore::Camera camera(cameraPos, fov, aspectRatio, nearPlane, farPlane);
+  LumiCore::Resources::AssetManagers resources;
 
   ///////////////
 
-  ///////////////
-
-  Shader basic3DShader = Shader("assets/shaders/3dBasicShader.vert", "assets/shaders/3dBasicShader.frag");
-  if (!basic3DShader.IsValid())
+  Shader shader = Shader("assets/shaders/Shader.vert", "assets/shaders/Shader.frag");
+  if (!shader.IsValid())
   {
     LOG_ERROR("3D shader could not compile");
     return -2;
   }
-  basic3DShader.Use();
-  // these we only need to set one time as they are the same for now
-  basic3DShader.SetMatrix4("u_View", camera.GetViewMatrix());
-  basic3DShader.SetMatrix4("u_Projection", camera.GetProjectionMatrix());
-  basic3DShader.SetVec3("u_ViewPosition", camera.GetLocation()); // used for specular light
 
-  basic3DShader.UnUse();
+  // Initialize ECS and register components that we can use
+  auto renderSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::RenderSystem>();
+  LumiCore::ECS::Signature renderSignature;
+  renderSignature.set(ecs->GetComponentType<LumiCore::Transform>());
+  renderSignature.set(ecs->GetComponentType<LumiCore::ModelComponent>());
+  ecs->SetSystemSignature<LumiCore::ECS::Systems::RenderSystem>(renderSignature);
+
+  auto playerSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::PlayerSystem>();
+  LumiCore::ECS::Signature playerSignature;
+  playerSignature.set(ecs->GetComponentType<LumiCore::Transform>());
+  playerSignature.set(ecs->GetComponentType<LumiCore::PlayerComponent>());
+  ecs->SetSystemSignature<LumiCore::ECS::Systems::PlayerSystem>(playerSignature);
 
   ///////////////
 
-  LOG_INFO(std::format("OpenGL: {}", reinterpret_cast<const char*>(glGetString(GL_VERSION))));
-  LOG_INFO(std::format("Renderer: {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER))));
+  bool showAnotherWindow{false};
 
-  bool bToggleRoofColor = false;
-  float lastInputTime;
-  bool bSwitchDrawingMode = false;
-  //
-  // Switch between projection matrixes
-  bool bHasSwitchedProjectionMatrix = false;
-  int projectionIndex = 0;
-
-  glClearColor(.1f, .09f, .12f, 1.0f);
-
-  glEnable(GL_DEPTH_TEST);
-
-  glEnable(GL_CULL_FACE);
-  glCullFace(GL_BACK);
-  glFrontFace(GL_CCW);
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window))
   {
-    float runningTime = glfwGetTime();
+    float runningTime = (float)glfwGetTime();
 
-    int currentWindowWidth;
-    int currentWindowHeight;
-    glfwGetFramebufferSize(window, &currentWindowWidth, &currentWindowHeight);
+    StartImGUIFrame(showAnotherWindow, SceneManager, io);
+    imGuiWindows.DrawWindows();
 
-    if (cacheWindowWitdh != currentWindowWidth || cacheWindowHeigh != currentWindowHeight)
-    {
+    //////////////////////
+    //// Handle input ////
+    //////////////////////
 
-      camera.SetAspectRatio((float)currentWindowWidth / (float)currentWindowHeight);
+    // need to call update so that we can send out the event for the different key states
+    inputManager.Update();
 
-      basic3DShader.Use();
-      basic3DShader.SetMatrix4("u_View", camera.GetViewMatrix());
-      basic3DShader.UnUse();
-      cacheWindowHeigh = currentWindowHeight;
-      cacheWindowWitdh = currentWindowWidth;
-    }
+    //////////////////////
+    //// Handle Logic ////
+    //////////////////////
 
-    bool bSwitchProjectionMatrix = false;
-    processInput(window, bToggleRoofColor, bSwitchDrawingMode, bSwitchProjectionMatrix);
+    playerSystem->UpdateIntent(SceneManager.GetAllPlayers());
 
-    if (bSwitchProjectionMatrix && !bHasSwitchedProjectionMatrix)
-    {
-      camera.SwitchProjectionMatrix();
-
-      basic3DShader.Use();
-      basic3DShader.SetMatrix4("u_Projection", camera.GetProjectionMatrix());
-      basic3DShader.UnUse();
-    }
-
-    bHasSwitchedProjectionMatrix = bSwitchProjectionMatrix;
+    //////////////////////////
+    //// Handle Rendering ////
+    //////////////////////////
 
     /* Render here */
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    Pipeline::RenderPlay(window, shader, (int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers(),
+                         SceneManager.GetCurrentScene(), resources, renderSystem);
 
-    basic3DShader.Use();
-
-    const glm::vec3 forward(1.0f, 0.0f, 0.0f);
-    const glm::vec3 up(0.0f, 1.0f, 0.0f);
-    const glm::vec3 right(0.0f, 0.0f, 1.0f);
-
-
-    for (auto& object : renderObjects)
-    {
-      if (object.model == nullptr)
-        continue;
-
-      glm::mat4 model = glm::mat4(1.0f);
-
-      model = glm::translate(model, object.transform.Position);
-
-      // if (object.type == Objects::ROTATE)
-      //{
-      model = glm::rotate(model, glm::radians(object.transform.Rotation.x), forward);
-      model = glm::rotate(model, glm::radians(object.transform.Rotation.y), up);
-      model = glm::rotate(model, glm::radians(object.transform.Rotation.z), right);
-      // }
-
-      if (object.type == Objects::ROTATE)
-      {
-        model *= glm::rotate(glm::mat4(1.0f), glm::radians(runningTime * 50), up);
-      }
-
-      model = glm::scale(model, object.transform.Scale);
-
-      glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-      basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-      basic3DShader.SetMatrix4("u_Model", model);
-
-      object.model->Draw(basic3DShader);
-    }
-
-
-    //{ // Cube 1
-    //  glm::mat4 model = glm::mat4(1.0f);
-    //  model = glm::translate(model, glm::vec3(-2.0f, 1.5f, 0.0f));
-    //  model = glm::rotate(model, glm::radians(90.0f), up);
-    //  model = glm::rotate(model, glm::radians(90.0f), forward);
-    //  model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    //  basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    //  basic3DShader.SetMatrix4("u_Model", model);
-    //  cubeObject.Render(basic3DShader);
-    //}
-
-    //{ // Cube 2
-    //  glm::mat4 model = glm::mat4(1.0f);
-    //  model = glm::translate(model, glm::vec3(-2.0f, -1.5f, 0.0f));
-    //  model = glm::rotate(model, glm::radians(-90.0f), up);
-    //  model = glm::rotate(model, glm::radians(-90.0f), forward);
-    //  model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    //  basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    //  basic3DShader.SetMatrix4("u_Model", model);
-    //  cubeObject.Render(basic3DShader);
-    //}
-
-    //{ // Pyramid 1
-    //  glm::mat4 model = glm::mat4(1.0f);
-    //  model = glm::translate(model, glm::vec3(0.0f, 1.5f, 0.0f));
-    //  model = glm::rotate(model, glm::radians(90.0f), up);
-    //  model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    //  basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    //  basic3DShader.SetMatrix4("u_Model", model);
-    //  pyramidObject.Render(basic3DShader);
-    //}
-
-    //{ // Pyramid 2
-    //  glm::mat4 model = glm::mat4(1.0f);
-    //  model = glm::translate(model, glm::vec3(0.0f, -1.5f, 0.0f));
-    //  model = glm::rotate(model, glm::radians(-90.0f), up);
-    //  model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    //  basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    //  basic3DShader.SetMatrix4("u_Model", model);
-    //  pyramidObject.Render(basic3DShader);
-    //}
-
-    //{ // Sphere 1
-    //  glm::mat4 model = glm::mat4(1.0f);
-    //  model = glm::translate(model, glm::vec3(2.0, 1.5f, 0.0f));
-    //  model = glm::rotate(model, glm::radians(0.0f), up);
-    //  model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    //  basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    //  basic3DShader.SetMatrix4("u_Model", model);
-    //  sphereObject.Render(basic3DShader);
-    //}
-
-    //{ // Sphere 2
-    //  glm::mat4 model = glm::mat4(1.0f);
-    //  model = glm::translate(model, glm::vec3(2.0, -1.5f, 0.0f));
-    //  model = glm::rotate(model, glm::radians(-180.0f), up);
-    //  model = glm::rotate(model, glm::radians(-90.0f), right);
-    //  model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    //  glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    //  basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    //  basic3DShader.SetMatrix4("u_Model", model);
-    //  sphereObject.Render(basic3DShader);
-    // }
-
-    //{ // cat
-    // glm::mat4 model = glm::mat4(1.0f);
-    // model = glm::translate(model, glm::vec3(0.0, -0.2f, 3.0f));
-    // model *= glm::rotate(glm::mat4(1.0f), glm::radians(runningTime * 50), up);
-    // model = glm::scale(model, glm::vec3(0.5, 0.5, 0.5));
-    // glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(model))));
-    // basic3DShader.SetMatrix3("u_NormalMatrix", normalMatrix);
-    // basic3DShader.SetMatrix4("u_Model", model);
-    // cat->Draw(basic3DShader);
-    // }
+    // End ImGui frame and draws the ImGui frames
+    ImGui::Render();
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
     glfwSwapBuffers(window);
-    glfwPollEvents();
   }
+
+  // Shutdown for ImGui
+  ImGui_ImplOpenGL3_Shutdown();
+  ImGui_ImplGlfw_Shutdown();
+  ImGui::DestroyContext();
+
+  // Clean up all of the keybinds we have added
+  LumiCore::InputSystem::InputSystem::GetInstance()->Reset();
 
   glfwTerminate();
   return 0;
 }
+
+static bool bShowEcsDataWindow{true};
+
+void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io)
+{
+  // Start ImGui frame
+  ImGui_ImplOpenGL3_NewFrame();
+  ImGui_ImplGlfw_NewFrame();
+  ImGui::NewFrame();
+
+  { // Draw scene switcher
+    ImGui::Begin("LumiEngine");
+    ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+    ImGui::Checkbox("Check Scene List", &showAnotherWindow);
+    ImGui::Checkbox("Show ECS stats", &bShowEcsDataWindow);
+
+    // Show or hide scenes we can switch to
+    if (ImGui::CollapsingHeader("Scenes"))
+    {
+      std::vector<std::string> sceneList = sceneManager.GetAllScenes();
+
+      ImGui::Text("Switch Scene by Pressing on the button");
+      for (int i = 0; i < sceneList.size(); ++i)
+      {
+        std::string name = sceneList[i];
+        ImGui::SameLine();
+        if (ImGui::Button(name.c_str()))
+        {
+          // Switch the scene
+          sceneManager.SwitchScene(name);
+        }
+      }
+      if (ImGui::Button("Close"))
+      {
+        showAnotherWindow = false;
+      }
+    }
+
+    // switch between split screen or not
+    ImGui::Text("Switch between split screen");
+    ImGui::SameLine();
+    if (ImGui::Button("Toggle"))
+    {
+      if (sceneManager.GetAllPlayerCount() == 2)
+      {
+        sceneManager.RemovePlayer(1);
+      }
+      else
+      {
+        sceneManager.CreateNewPlayer();
+      }
+    }
+
+    ImGui::End();
+  }
+}
+
+
