@@ -1,10 +1,13 @@
 #include "Mesh.h"
 
 #include "ComponentTypes.h"
+#include "ECS/Systems/RenderSystem.h"
 #include "Shader.h"
+#include "Utility.h"
 #include "logger/Logger.h"
 #include <cstddef>
 #include <format>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -106,7 +109,7 @@ namespace LumiCore
   }
 
 
-  void Mesh::Render(const Shader& shader)
+  void Mesh::Render(const Shader& shader, const Texture& overrideTexture)
   {
     if (!IsFunctional())
     {
@@ -117,27 +120,51 @@ namespace LumiCore
     unsigned int diffuseNr = 1;
     unsigned int specularNr = 1;
     unsigned int normalNr = 1;
-    // Set the textures to a uniform slot
-    const unsigned int size = m_textures.size();
+    unsigned int textureUnit = 0;
 
-    if (size > 0)
+    GLint maxTextures;
+    glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &maxTextures);
+
+    // If the override Texture is not set, i.e. default, then use default textures
+    // that got loaded in with assimp
+
+    if (overrideTexture.Id != 0)
+    {
+      glActiveTexture(GL_TEXTURE0 + textureUnit);
+      glBindTexture(GL_TEXTURE_2D, overrideTexture.Id);
+      shader.SetInt("u_Texture_diffuse1", static_cast<int>(textureUnit));
+      ++diffuseNr;
+      ++textureUnit;
+    }
+    else if (!m_textures.empty())
     {
       for (unsigned int i = 0; i < m_textures.size(); ++i)
       {
+        if (static_cast<GLint>(textureUnit) >= maxTextures) break;
+
         // We can to GL_TEXUTRE0 + 1 becuase of how the macro is layed out in when going
         // inside, i.e. hypotheticla we can increment the texture slot up to 31
-        glActiveTexture(GL_TEXTURE0 + i);
 
         std::string number;
         std::string name = m_textures[i].Type;
+
         if (name == "diffuse") number = std::to_string(diffuseNr++);
         else if (name == "specular") number = std::to_string(specularNr++);
         else if (name == "normal") number = std::to_string(normalNr++);
+        else continue;
 
-        shader.SetInt(("u_Texture_" + name + number), (int)i);
+        glActiveTexture(GL_TEXTURE0 + textureUnit);
         glBindTexture(GL_TEXTURE_2D, m_textures[i].Id);
+        shader.SetInt(("u_Texture_" + name + number), static_cast<int>(textureUnit));
+        ++textureUnit;
       }
     }
+    else
+    {
+      LOG_CRITICAL("Could not load in mesh: {}", m_vao);
+      return;
+    }
+
     glActiveTexture(GL_TEXTURE0); // Reset the active texture
 
     // Draw mesh
