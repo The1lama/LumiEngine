@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Utility/Singleton.h"
+#include "../Utility/Classes/Singleton.h"
 #include "imgui.h"
 #include <chrono>
 #include <fstream>
@@ -18,7 +18,7 @@ namespace LumiCore::Logger
     ERROR,
   };
 
-  class Logger : public Utility::Function::Singleton<Logger>
+  class Logger : public Utility::Class::Singleton<Logger>
   {
   private:
     struct LogData

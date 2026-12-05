@@ -1,10 +1,9 @@
 #pragma once
 
 
-// forward declarations
-#include "../Utility/EventSystem.h"
+#include "../Utility/Classes/EventSystem.h"
 
-#include "../Utility/Singleton.h"
+#include "../Utility/Classes/Singleton.h"
 #include "InputTypes.h"
 
 #include <unordered_map>
@@ -13,10 +12,10 @@ struct GLFWwindow;
 
 namespace LumiCore::InputSystem
 {
-  class InputSystem : public Utility::Function::Singleton<InputSystem>
+  class InputSystem : public Utility::Class::Singleton<InputSystem>
   {
   private:
-    using EventType = Utility::Function::EventSystem<float>;
+    using EventType = Utility::Class::EventSystem<float>;
 
     const std::string Directory = "KeyInputs/";
 

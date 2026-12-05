@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-namespace LumiCore::Utility::Function
+namespace LumiCore::Utility::Class
 {
   /**
    * Create a event system
@@ -122,4 +122,4 @@ namespace LumiCore::Utility::Function
   };
 
 
-} // namespace LumiCore::Utility::Function
+} // namespace LumiCore::Utility::Class

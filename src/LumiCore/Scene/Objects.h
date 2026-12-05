@@ -8,8 +8,8 @@
 #include <string>
 
 #include "../ECS/EcsFacade.h"
-#include "Scene.h"
 
+#include "Scene.h"
 
 namespace PlayerStuff
 {

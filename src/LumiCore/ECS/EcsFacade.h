@@ -1,7 +1,6 @@
 #pragma once
 
-#include "../Utility/Singleton.h"
-#include "../logger/Logger.h"
+#include "../Utility/Classes/Singleton.h"
 #include "Components.h"
 #include "ECSTypes.h"
 #include "Entity.h"
@@ -15,7 +14,7 @@ namespace LumiCore::ECS
   // class ComponentManager;
   class SystemsManager;
 
-  class ECSFacade : public Utility::Function::Singleton<ECSFacade>
+  class ECSFacade : public Utility::Class::Singleton<ECSFacade>
   {
   private:
     std::unique_ptr<EntityManager> m_entityManager;

@@ -3,7 +3,7 @@
 #include "ComponentTypes.h"
 #include "ECS/Systems/RenderSystem.h"
 #include "ResourceManager.h"
-#include "Utility.h"
+#include "Utility/Utility.h"
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <vector>

@@ -1,7 +1,7 @@
 #include "Entity.h"
 #include <cassert>
 
-#include "../Utility.h"
+#include "../Utility/Utility.h"
 #include "../logger/Logger.h"
 
 

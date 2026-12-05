@@ -1,57 +1,61 @@
 #include "SceneManager.h"
 
+#include <filesystem>
 #include <format>
 #include <memory>
 
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
-#include "../Utility.h"
+#include "../Utility/SceneSerializer.h"
+
 #include "Objects.h"
 #include "Scene.h"
 
 namespace LumiCore::Scene
 {
-
-  void SceneManager::GenerateNewScene()
+  void SceneManager::Initialize()
   {
-    const std::string sceneName = "Default Level";
-    const std::string fileName = std::format("{}.lscene", LumiCore::Utility::ReplaceAllChar(sceneName, " ", "_"));
-    const std::string filePathName = std::string(std::format("{}{}", SceneDirectory, fileName));
+    m_currentScene = std::make_unique<Scene>();
+  }
 
-    std::ofstream fs;
-    fs.open(filePathName.c_str());
+  bool SceneManager::SaveActiveScene(const std::string& path)
+  {
+    if (!m_currentScene)
+    {
+      LOG_CRITICAL("Does not have a valid current scene pointer");
+      return false;
+    }
 
-    fs << std::format("o {}\n", sceneName);
+    Utility::Scene::SceneSerializer scene(*m_currentScene);
+    if (!scene.SaveSceneToFile(path))
+    {
+      LOG_CRITICAL("Could not save file to {}", path);
+      return false;
+    }
 
-    fs << "# Position Rotation\n";
-    fs << "sp  1,1,0  90,0,0\n";
-    fs << "sp -8,1,0 -90,0,0\n";
+    m_currentSceneFilePath = path;
+    LOG_INFO("Saved {} scene to file {}", m_currentScene->SceneName, path);
+    return true;
+  }
 
-    fs << "# Position\n";
-    fs << "gp 8,1,0\n";
-
-    fs << "STATIC\n";
-    fs << "# Model_Name           Texture_Name   POS   ROTATION     SCALE\n";
-    fs << "e engine/Plane.obj      noise.jpg    0,-4,0   0,0,0   20.0,20.0,20.0\n";
-    fs << "e engine/Cube.obj       uvTest.png   0,0,0    0,0,0   2,2,1\n";
-    fs << "e guy/MaleVillager.obj  NONE         4,1,1    0,0,0   1,1,1\n";
-    fs << "END\n";
-
-    fs.close();
-
-    LOG_INFO("Scene file generated: {}", filePathName);
-    m_sceneNames.emplace_back(fileName);
+  bool SceneManager::SaveActiveScene()
+  {
+    if (m_currentSceneFilePath.empty())
+    {
+      LOG_CRITICAL("Current scene file path is empty");
+      return false;
+    }
+    return SaveActiveScene(m_currentSceneFilePath);
   }
 
   bool SceneManager::LoadInScenes()
   {
-    for (const auto& entry : std::filesystem::directory_iterator(SceneDirectory))
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(SceneDirectory))
     {
       std::filesystem::path path = entry.path();
       if (entry.path().extension().string() == ".lscene")
       {
-        m_sceneNames.emplace_back(path.filename().string());
-        // LOG_INFO("Scene file found: {}", path.filename().string());
+        m_sceneNames.emplace_back(Utility::ReplaceAllChar(path.string(), "assets/scenes/", ""));
       }
     }
     return !m_sceneNames.empty();
@@ -60,30 +64,27 @@ namespace LumiCore::Scene
   const std::vector<std::string>& SceneManager::GetAllScenes()
   {
     m_sceneNames.clear();
-    if (!LoadInScenes()) GenerateNewScene();
+    LoadInScenes();
     return m_sceneNames;
   }
 
-  const Scene* SceneManager::SwitchScene(std::string& sceneName)
+  const Scene& SceneManager::SwitchScene(std::string& sceneName)
   {
-    if (!LumiCore::Utility::ContainsInVector(m_sceneNames, sceneName))
-    {
-      LOG_CRITICAL("Could not find scene {}   Loading in default scene...", sceneName);
+    m_currentScene->Cleanup();
+    m_currentSceneFilePath = "";
 
-      sceneName = "Default_Level.lscene";
-      if (!LumiCore::Utility::ContainsInVector(m_sceneNames, sceneName)) GenerateNewScene();
+    Utility::Scene::SceneSerializer scene(*m_currentScene);
+    if (!scene.LoadSceneFromFile(SceneDirectory + sceneName))
+    {
+      // Did not load in new scene do some error handling
+      scene.GenerateDefaultScene(SceneDirectory + "DefaultScene.lscene");
     }
 
-    if (m_currentScene) m_currentScene->Cleanup();
-    m_currentScene.reset();
-
-    m_currentScene = std::make_unique<Scene>();
-    m_currentScene->Initialize(SceneDirectory + sceneName);
+    m_currentSceneFilePath = m_currentScene->FilePath;
     RegeneratePlayers();
-
-    return m_currentScene.get();
+    return *m_currentScene;
   }
-
+  ///
   ///// Player Stuff //////
   void SceneManager::RegeneratePlayers()
   {
