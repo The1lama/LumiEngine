@@ -289,6 +289,7 @@ int main()
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Gamepad control
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable Docking Branch
 
+
   // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
   // ignored. Such as Backspace, CTRL
   //
@@ -308,11 +309,7 @@ int main()
   {
     const std::vector<std::string> allscenes = SceneManager.GetAllScenes();
     std::string level = std::string("cats.lscene"); // main.lscene // guy.lscene // cats.lscene
-    if (const LumiCore::Scene::Scene* scene = SceneManager.SwitchScene(level); scene == nullptr)
-    {
-      glfwTerminate();
-      return -1;
-    }
+    SceneManager.SwitchScene(level);
   }
   SceneManager.CreateNewPlayer();
   //  SceneManager.CreateNewPlayer();
@@ -400,13 +397,17 @@ static bool bShowEcsDataWindow{true};
 
 void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io)
 {
+  ImGuiWindowFlags windowFlags = 0;
+  windowFlags |= ImGuiWindowFlags_MenuBar;
+
   // Start ImGui frame
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplGlfw_NewFrame();
   ImGui::NewFrame();
 
   { // Draw scene switcher
-    ImGui::Begin("LumiEngine");
+    ImGui::Begin("LumiEngine", nullptr, windowFlags);
+
     ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
     ImGui::Checkbox("Check Scene List", &showAnotherWindow);
     ImGui::Checkbox("Show ECS stats", &bShowEcsDataWindow);
