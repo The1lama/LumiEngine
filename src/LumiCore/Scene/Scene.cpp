@@ -4,6 +4,11 @@
 #include "../ECS/EcsFacade.h"
 #include "../Utility.h"
 #include "../logger/Logger.h"
+#include "glm/ext/vector_float3.hpp"
+
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 namespace LumiCore::Scene
 {
@@ -31,13 +36,121 @@ namespace LumiCore::Scene
 
   bool Scene::Initialize(const std::string& newScene)
   {
-    ECS::ECSFacade* ecsFacade = ECS::ECSFacade::GetInstance();
-
     // check if file is correct
-    auto fsPath = std::filesystem::path(newScene);
-    if (fsPath.extension() != ".lscene") return false; // This have to be done before calling initialize but is here now
+    if (std::filesystem::path(newScene).extension() != ".lscene")
+      return false; // This have to be done before calling initialize but is here now
 
     m_filePath = newScene;
+    return ReadJsonFileFormat(newScene);
+    // return ReadCustomFileFormat(newScene);
+  }
+
+  bool Scene::ReadJsonFileFormat(const std::string& newScene)
+  {
+    using nlohmann::json;
+    ECS::ECSFacade* ecsFacade = ECS::ECSFacade::GetInstance();
+
+    std::ifstream file(newScene);
+    if (!file.is_open())
+    {
+      LOG_CRITICAL("Save file could not be opened");
+      return false;
+    }
+
+    json data = json::parse(file);
+
+    m_sceneName = data.value("scene_name", "");
+    LOG_INFO("Scene loading {} ", m_sceneName);
+
+    //// save spawn points ////
+    for (const auto& spawnPoint : data["spawn_transforms"])
+    {
+      Transform transform;
+      if (spawnPoint.contains("position") && spawnPoint["position"].is_array())
+      {
+        transform.Position =
+            glm::vec3(spawnPoint["position"].at(0).get<float>(), spawnPoint["position"].at(1).get<float>(),
+                      spawnPoint["position"].at(2).get<float>());
+      }
+      if (spawnPoint.contains("rotation") && spawnPoint["rotation"].is_array())
+      {
+        transform.Rotation =
+            glm::vec3(spawnPoint["rotation"].at(0).get<float>(), spawnPoint["rotation"].at(1).get<float>(),
+                      spawnPoint["rotation"].at(2).get<float>());
+      }
+      m_spawnPoints.emplace_back(transform);
+    }
+    if (m_spawnPoints.empty())
+    {
+      LOG_CRITICAL("No spawn points found. Has created a default spawn point");
+
+      Transform tranform;
+      tranform.Name = "Spawn point 1";
+      m_spawnPoints.emplace_back(tranform);
+    }
+
+    //// Save goal position ////
+    {
+      if (data.contains("goal_position") && data["goal_position"].is_array())
+      {
+        Transform transform;
+
+        auto const& transformData = data["goal_position"];
+
+        transform.Position =
+            glm::vec3(data["goal_position"].at(0).get<float>(), data["goal_position"].at(1).get<float>(),
+                      data["goal_position"].at(2).get<float>());
+      }
+      else LOG_CRITICAL("No Goal position found.");
+    }
+
+    //// Create Entities ////
+
+    for (const auto& entityData : data["entities"])
+    {
+      // entity name
+      auto entity = ecsFacade->CreateEntity();
+
+      Transform transform;
+
+      // Get entity name
+      transform.Name = entityData["entity_name"];
+
+      // entity model
+      // entity override texture
+      std::string overrideTexture = "---";
+      if (entityData.contains("texture_path") && !entityData["texture_path"].is_null())
+        overrideTexture = entityData["texture_path"].get<std::string>();
+
+      ecsFacade->AddComponent(entity, ModelComponent{entityData.value("model_path", ""), overrideTexture});
+
+      // Add transforms to entity
+      if (entityData.contains("position") && entityData["position"].is_array())
+      {
+        transform.Position =
+            glm::vec3(entityData["position"].at(0).get<float>(), entityData["position"].at(1).get<float>(),
+                      entityData["position"].at(2).get<float>());
+      }
+      if (entityData.contains("rotation") && entityData["rotation"].is_array())
+      {
+        transform.Rotation =
+            glm::vec3(entityData["rotation"].at(0).get<float>(), entityData["rotation"].at(1).get<float>(),
+                      entityData["rotation"].at(2).get<float>());
+      }
+      if (entityData.contains("scale") && entityData["scale"].is_array())
+      {
+        transform.Scale = glm::vec3(entityData["scale"].at(0).get<float>(), entityData["scale"].at(1).get<float>(),
+                                    entityData["scale"].at(2).get<float>());
+      }
+      ecsFacade->AddComponent(entity, transform);
+    }
+
+    return false;
+  }
+
+  bool Scene::ReadCustomFileFormat(const std::string& newScene)
+  {
+    ECS::ECSFacade* ecsFacade = ECS::ECSFacade::GetInstance();
 
     // read file
     std::ifstream file(newScene);
@@ -183,6 +296,8 @@ namespace LumiCore::Scene
     LOG_DEBUG("Created scene with {} amount of entities", ecsFacade->GetAliveEntities().size());
     return true;
   }
+
+
   bool Scene::IsNotAComment(std::string str)
   {
     return str == "#";

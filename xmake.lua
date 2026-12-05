@@ -4,6 +4,7 @@ add_rules("mode.debug", "mode.release")
 add_rules("plugin.compile_commands.autoupdate", { outputdir = "." })
 add_rules("plugin.vsxmake.autoupdate")
 
+add_requires("nlohmann_json 3.12.0")
 add_requires("glfw")
 add_requires("stb 2026.03.18")
 add_requires("minizip 1.3.2")
@@ -51,6 +52,7 @@ target("LumiEngine")
   add_packages("minizip")
   add_packages("assimp")
   add_packages("imgui")
+  add_packages("nlohmann_json")
 
   if is_plat("windows")  then
         add_cxflags("/Zc:preprocessor", "/permissive-", {force = true})

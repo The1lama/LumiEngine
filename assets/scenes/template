@@ -12,22 +12,46 @@
 # Textures can also be loaded from the same folder where the model is located at. but does not work with my obj loader only assimp
 
 # Example:
-o Template Scene
-
-# Position Rotation
-sp  1,1,0  90,0,0
-sp -8,1,0 -90,0,0
-
-# Position
-gp 8,1,0
-
-STATIC 
-# Model_Name           Texture_Name   POS   ROTATION     SCALE
-e engine/Plane.obj      noise.jpg    0,-4,0   0,0,0   20.0,20.0,20.0
-e engine/Cube.obj       uvTest.png   0,0,0    0,0,0   20,20,1
-e guy/MaleVillager.obj  NONE         4,1,1    0,0,0   1,1,1
-END
-
-# DYNAMIC 
-# # Model_Name Texture_Name POS ROTATION SCALE
-# END
+{
+  "scene_name": "Template Scene",
+  "spawn_transforms": [
+    {
+      "position": [1.0, 1.0, 0.0],
+      "rotation": [90.0, 0.0, 0.0]
+    },
+    {
+      "position": [-8.0, 1.0, 0.0],
+      "rotation": [-90.0, 0.0, 0.0]
+    }
+  ],
+  "goal_transform": {
+    "position": [8.0, 1.0, 0.0],
+    "rotation": [0.0, 0.0, 0.0]
+  },
+  "entities": [
+    {
+      "entity_name": "Plane",
+      "model_path": "assets/objects/engine/Plane.obj",
+      "texture_path": "assets/textures/noise.jpg",
+      "position": [0.0, -4.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [20.0, 20.0, 20.0]
+    },
+    {
+      "entity_name": "Cube",
+      "model_path": "assets/objects/engine/Cube.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [0.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [20.0, 20.0, 1.0]
+    },
+    {
+      "entity_name": "MaleVillager",
+      "model_path": "assets/objects/guy/MaleVillager.obj",
+      "texture_path": null,
+      "position": [4.0, 1.0, 1.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    }
+  ]
+}

@@ -32,7 +32,6 @@ namespace LumiCore::Scene
     // Scene Info //
     std::string m_sceneName;
     std::string m_filePath;
-    int m_levelId;
 
     std::vector<LumiCore::Transform> m_spawnPoints;
     glm::vec3 m_goalPosition;
@@ -43,6 +42,11 @@ namespace LumiCore::Scene
     Scene();
     ~Scene();
     bool Initialize(const std::string& newScene);
+
+    bool ReadCustomFileFormat(const std::string& newScene);
+
+    bool ReadJsonFileFormat(const std::string& newScene);
+
 
     void Cleanup();
 
@@ -56,10 +60,6 @@ namespace LumiCore::Scene
     std::string GetFilePath() const
     {
       return m_filePath;
-    }
-    int GetLevelId() const
-    {
-      return m_levelId;
     }
 #pragma endregion // Getters
   };
