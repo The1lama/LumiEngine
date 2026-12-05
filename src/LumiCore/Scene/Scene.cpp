@@ -2,7 +2,7 @@
 
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
-#include "../Utility.h"
+#include "../Utility/Utility.h"
 #include "../logger/Logger.h"
 #include "glm/ext/vector_float3.hpp"
 

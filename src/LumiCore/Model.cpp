@@ -7,7 +7,6 @@
 #include "Mesh.h"
 #include "ResourceManager.h"
 #include "Shader.h"
-#include "Utility.h"
 #include "assimp/material.h"
 #include "assimp/types.h"
 #include "glm/ext/vector_float2.hpp"
@@ -41,12 +40,6 @@ namespace LumiCore
   bool Model::IsValid() const
   {
     return !m_meshes.empty();
-  }
-
-
-  void Model::SaveInputedMesh(const std::vector<Vertex>& vertecies, const std::vector<unsigned int>& indices,
-                              const std::vector<Texture>& textures)
-  {
   }
 
   void Model::LoadModel(const std::string& path, Resources::AssetManagers& resources)

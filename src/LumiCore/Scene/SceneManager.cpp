@@ -5,7 +5,7 @@
 
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
-#include "../Utility.h"
+#include "../Utility/Utility.h"
 #include "Objects.h"
 #include "Scene.h"
 

@@ -1,6 +1,7 @@
+#define STB_IMAGE_IMPLEMENTATION
+
 #include "LumiCore/ECS/Systems/ImGuiSystem.h"
 #include "LumiCore/Editor/EditorWindows.h"
-#define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Camera.h"
 #include "LumiCore/ComponentTypes.h"
@@ -17,7 +18,7 @@
 #include "LumiCore/Scene/Scene.h"
 #include "LumiCore/Scene/SceneManager.h"
 #include "LumiCore/Shader.h"
-#include "LumiCore/Utility.h"
+#include "LumiCore/Utility/Utility.h"
 #include "LumiCore/logger/Logger.h"
 
 #include <GLFW/glfw3.h>
@@ -315,7 +316,7 @@ int main()
   }
   SceneManager.CreateNewPlayer();
   //  SceneManager.CreateNewPlayer();
-  
+
   Editor::Window imGuiWindows;
 
   LumiCore::Resources::AssetManagers resources;

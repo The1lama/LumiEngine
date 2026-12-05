@@ -3,7 +3,7 @@
 
 #include <memory>
 #include <mutex>
-namespace LumiCore::Utility::Function
+namespace LumiCore::Utility::Class
 {
 
   template <typename T>
@@ -41,4 +41,4 @@ namespace LumiCore::Utility::Function
     }
   };
 
-} // namespace LumiCore::Utility::Function
+} // namespace LumiCore::Utility::Class

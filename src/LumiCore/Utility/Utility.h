@@ -1,6 +1,6 @@
 #pragma once
 
-#include "logger/Logger.h"
+#include "../logger/Logger.h"
 #include <filesystem>
 #include <format>
 #include <fstream>
