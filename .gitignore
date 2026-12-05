@@ -21,8 +21,6 @@ CMakeLists.txt.DotSettings.user
 .idea/
 .vscode/
 
-# NVIM Stuff and its plugins
-.harper-dictionary.txt
 
 # Xmake cache
 .xmake/
@@ -32,3 +30,7 @@ build/
 .DS_Store
 Thumbs.db
 
+# NVIM Stuff & Misc
+.harper-dictionary.txt
+diff.log
+imgui.ini

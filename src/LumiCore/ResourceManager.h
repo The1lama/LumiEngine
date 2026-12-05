@@ -37,9 +37,9 @@ namespace LumiCore::Resources
      *
      * @ const std::string& resourcePath: the path to the resource we want to use
      *
-     * @ return: a const reference of the resource
+     * @ return: a reference of the resource
      */
-    Resource& Get(std::string& resourcePath, Resources::AssetManagers& resources);
+    Resource& Get(std::string& resourcePath, AssetManagers& resources);
 
     /**
      * The resource will be moved to the resource manager. This will put the resource in a moved from state.
@@ -66,7 +66,7 @@ namespace LumiCore::Resources
   inline bool ResourceManager<Resource>::Create(std::string& resourcePath, Resource& ref)
   {
     if (Contains(resourcePath)) return false;
-    LOG_DEBUG(std::format("Make new Resouce: {}", resourcePath));
+    LOG_DEBUG("Make new Resouce: {}", resourcePath);
     m_resources.emplace(resourcePath, std::make_unique<Resource>(std::move(ref)));
     return true;
   }
@@ -74,7 +74,7 @@ namespace LumiCore::Resources
   inline bool ResourceManager<Resource>::Create(std::string& resource, std::string& directory, Resource& ref)
   {
     if (Contains(directory + resource)) return false;
-    LOG_DEBUG(std::format("Moing Resouce to resource manager: {}", resource));
+    LOG_DEBUG("Moing Resouce to resource manager: {}", resource);
     m_resources.emplace(directory + resource, std::make_unique<Resource>(std::move(ref)));
     return true;
   }
@@ -91,11 +91,10 @@ namespace LumiCore::Resources
     return *m_resources.at(resourcePath);
   }
 
-
   struct AssetManagers
   {
-    Resources::ResourceManager<LumiCore::Texture> Textures;
-    Resources::ResourceManager<LumiCore::Model> Models;
+    Resources::ResourceManager<Texture> Textures;
+    Resources::ResourceManager<Model> Models;
   };
 
 } // namespace LumiCore::Resources

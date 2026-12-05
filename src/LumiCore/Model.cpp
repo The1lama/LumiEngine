@@ -1,11 +1,15 @@
 #include "Model.h"
 
 #include "3D/GeneratedMesh.h"
+#include "ComponentTypes.h"
+#include "ECS/Systems/RenderSystem.h"
 #include "EngineSettings.h"
 #include "Mesh.h"
 #include "ResourceManager.h"
 #include "Shader.h"
 #include "Utility.h"
+#include "assimp/material.h"
+#include "assimp/types.h"
 #include "glm/ext/vector_float2.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "logger/Logger.h"
@@ -13,6 +17,7 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include <filesystem>
 #include <format>
 #include <string>
 #include <vector>
@@ -25,13 +30,14 @@ namespace LumiCore
     LoadModel(path, resources);
   }
 
-  void Model::Draw(const Shader& shader)
+  void Model::Draw(const Shader& shader, const Texture& overrideTexture)
   {
     for (auto& mesh : m_meshes)
     {
-      mesh.Render(shader);
+      mesh.Render(shader, overrideTexture);
     }
   }
+
   bool Model::IsValid() const
   {
     return !m_meshes.empty();
@@ -47,11 +53,11 @@ namespace LumiCore
   {
     if (!LumiCore::Utility::IsValidFile(path, LumiEngine::ValidObjectFileExtentsions))
     {
-      LOG_WARNING(std::format("File {} is not valid", path));
+      LOG_WARNING("File {} is not valid", path);
       return;
     };
 
-    LOG_INFO(std::format("Generating model: {}", path));
+    LOG_INFO("Generating model: {}", path);
 
     if (LumiEngine::useCustomObjectLoader) CustomLoader(path, resources);
     else AssLoader(path, resources);
@@ -142,7 +148,7 @@ namespace LumiCore
     // check if error occurred
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
-      LOG_CRITICAL(std::format("ASSIMP could not generate model: {}", importer.GetErrorString()));
+      LOG_CRITICAL("ASSIMP could not generate model: {}", importer.GetErrorString());
       return;
     }
 
@@ -166,7 +172,7 @@ namespace LumiCore
     std::ifstream file(path);
     if (!file.is_open())
     {
-      LOG_CRITICAL(std::format("Failed to open OBJ file: {}", path));
+      LOG_CRITICAL("Failed to open OBJ file: {}", path);
       return;
     }
 
@@ -285,7 +291,7 @@ namespace LumiCore
         //
         std::string name;
         ss >> name;
-        LOG_INFO(std::format("Object name: {}", name));
+        LOG_INFO("Object name: {}", name);
       }
 
     } // while
@@ -305,26 +311,66 @@ namespace LumiCore
                                                    Resources::AssetManagers& resources)
   {
     std::vector<Texture> textures;
-    for (unsigned int i = 0; i < mat->GetTextureCount(type); ++i)
+
+    const unsigned int textureAmount = mat->GetTextureCount(type);
+    if (textureAmount > 0)
     {
-      aiString str;
-      mat->GetTexture(type, i, &str);
-
-      // checck if we already have generated the texture once before
-      std::string texturePath = m_directory + '/' + str.C_Str();
-      if (!resources.Textures.Contains(texturePath))
+      for (unsigned int i = 0; i < textureAmount; ++i)
       {
-        Texture texture;
-        texture.id = LumiCore::Utility::GenerateTexture(str.C_Str(), m_directory); // Generate texture
-        texture.type = typeName;
-        texture.path = str.C_Str();
-        resources.Textures.Create(texturePath, texture);
-      }
+        aiString str;
+        aiReturn result = mat->GetTexture(type, i, &str);
 
+        std::string texturePath = m_directory + '/' + str.C_Str();
+
+        const bool isMissingTexture =
+            (result != AI_SUCCESS) || (!std::filesystem::exists(std::filesystem::path(texturePath)));
+
+        // create MissinTexture
+        // if we the file is not valid we default to a missingTexture.png file
+        if (isMissingTexture)
+        {
+          GenerateDefaultTexture(type, typeName, texturePath, resources);
+        }
+        // checck if we already have generated the texture once before
+        else if (!resources.Textures.Contains(texturePath))
+        {
+          Texture texture;
+          texture.Id = LumiCore::Utility::GenerateTexture(str.C_Str(), m_directory); // Generate texture
+          texture.Type = typeName;
+          texture.Path = str.C_Str();
+          resources.Textures.Create(texturePath, texture);
+        }
+
+        textures.push_back(resources.Textures.Get(texturePath, resources));
+      }
+    }
+    else
+    {
+      std::string texturePath;
+
+      GenerateDefaultTexture(type, typeName, texturePath, resources);
       textures.push_back(resources.Textures.Get(texturePath, resources));
     }
 
     return textures;
+  }
+  void Model::GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
+                                     Resources::AssetManagers& resources)
+  {
+    const std::string fallbackDiffuseTexture = "assets/textures/MissingTexture.png";
+
+    if (type == aiTextureType_DIFFUSE)
+    {
+      path = fallbackDiffuseTexture;
+      if (!resources.Textures.Contains(path))
+      {
+        Texture texture;
+        texture.Id = LumiCore::Utility::GenerateTexture(path); // Generate texture
+        texture.Type = typeName;
+        texture.Path = path;
+        resources.Textures.Create(path, texture);
+      }
+    }
   }
 
 } // namespace LumiCore
