@@ -1,5 +1,6 @@
 #include "SceneManager.h"
 
+#include <filesystem>
 #include <format>
 #include <memory>
 
@@ -12,15 +13,49 @@
 
 namespace LumiCore::Scene
 {
+  void SceneManager::Initialize()
+  {
+    m_currentScene = std::make_unique<Scene>();
+  }
+
+  bool SceneManager::SaveActiveScene(const std::string& path)
+  {
+    if (!m_currentScene)
+    {
+      LOG_CRITICAL("Does not have a valid current scene pointer");
+      return false;
+    }
+
+    Utility::Scene::SceneSerializer scene(*m_currentScene);
+    if (!scene.SaveSceneToFile(path))
+    {
+      LOG_CRITICAL("Could not save file to {}", path);
+      return false;
+    }
+
+    m_currentSceneFilePath = path;
+    LOG_INFO("Saved {} scene to file {}", m_currentScene->SceneName, path);
+    return true;
+  }
+
+  bool SceneManager::SaveActiveScene()
+  {
+    if (m_currentSceneFilePath.empty())
+    {
+      LOG_CRITICAL("Current scene file path is empty");
+      return false;
+    }
+    return SaveActiveScene(m_currentSceneFilePath);
+  }
 
   bool SceneManager::LoadInScenes()
   {
-    for (const auto& entry : std::filesystem::directory_iterator(SceneDirectory))
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(SceneDirectory))
     {
       std::filesystem::path path = entry.path();
       if (entry.path().extension().string() == ".lscene")
       {
-        m_sceneNames.emplace_back(path.filename().string());
+        m_sceneNames.emplace_back(Utility::ReplaceAllChar(path.string(), "assets/scenes/", ""));
       }
     }
     return !m_sceneNames.empty();
@@ -35,22 +70,21 @@ namespace LumiCore::Scene
 
   const Scene& SceneManager::SwitchScene(std::string& sceneName)
   {
-    auto newScene = Utility::Scene::SceneSerializer::LoadSceneFromFile(SceneDirectory + sceneName);
+    m_currentScene->Cleanup();
+    m_currentSceneFilePath = "";
 
-    if (!newScene)
+    Utility::Scene::SceneSerializer scene(*m_currentScene);
+    if (!scene.LoadSceneFromFile(SceneDirectory + sceneName))
     {
       // Did not load in new scene do some error handling
-      m_currentScene = Utility::Scene::SceneSerializer::GenerateDefaultScene(SceneDirectory + "DefaultScene.lscene");
-    }
-    else
-    {
-      m_currentScene = newScene.value();
+      scene.GenerateDefaultScene(SceneDirectory + "DefaultScene.lscene");
     }
 
+    m_currentSceneFilePath = m_currentScene->FilePath;
     RegeneratePlayers();
-    return m_currentScene;
+    return *m_currentScene;
   }
-
+  ///
   ///// Player Stuff //////
   void SceneManager::RegeneratePlayers()
   {

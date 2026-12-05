@@ -5,9 +5,8 @@
 #include "../logger/Logger.h"
 
 #include <filesystem>
+#include <fstream>
 #include <nlohmann/json.hpp>
-#include <nlohmann/json_fwd.hpp>
-#include <optional>
 
 
 namespace LumiCore::Utility::Scene
@@ -15,34 +14,60 @@ namespace LumiCore::Utility::Scene
   using ::LumiCore::Scene::Scene;
   using nlohmann::json;
 
-  bool SaveSceneToFile(const ::LumiCore::Scene::Scene& scene)
+  bool SceneSerializer::SaveSceneToFile(const std::string& filePath)
   {
-    return false;
+    // Check if the filepath is valid
+    std::filesystem::path path(filePath);
+    if (path.has_parent_path())
+    {
+      // Create directories if needed
+      std::filesystem::create_directory(path.parent_path());
+    }
+
+    // Check extension if not correct add the correct extension
+    if (!path.has_extension() || path.extension() != ".lscene")
+    {
+      path.replace_extension(".lscene");
+    }
+
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    if (!file.is_open())
+    {
+      LOG_CRITICAL("Could not open {} for writing!!", path.string());
+      return false;
+    }
+
+    file << SceneToJson(m_scene).dump(2) << '\n';
+    if (!file.good())
+    {
+      LOG_ERROR("Error happend when trying to write to file: {}", path.string());
+      return false;
+    }
+
+    return true;
   }
 
-  std::optional<::LumiCore::Scene::Scene> SceneSerializer::LoadSceneFromFile(const std::string& path)
+  bool SceneSerializer::LoadSceneFromFile(const std::string& filePath)
   {
     // check if file is correct
-    if (std::filesystem::path(path).extension() != ".lscene")
-      return std::nullopt; // This have to be done before calling initialize but is here now
+    if (std::filesystem::path(filePath).extension() != ".lscene")
+      return false; // This have to be done before calling initialize but is here now
 
-    return ReadJsonFileFormat(path);
+    return ReadJsonFileFormat(filePath);
   }
 
-  ::LumiCore::Scene::Scene SceneSerializer::GenerateDefaultScene(const std::string& path)
+  bool SceneSerializer::GenerateDefaultScene(const std::string& filePath)
   {
-    Scene scene;
-    scene.SceneName = "Defulat Scene";
-    scene.FilePath = path;
-
-    scene.SpawnPoints = {
+    m_scene.SceneName = "Defulat Scene";
+    m_scene.FilePath = filePath;
+    m_scene.SpawnPoints = {
         Transform{glm::vec3{0.0, 2.0, 3.0}, glm::vec3{0.0, 0.0, 0.0}, glm::vec3{1.0, 1.0, 1.0}},
         Transform{glm::vec3{0.0, 2.0, 3.0}, glm::vec3{180.0, 0.0, 0.0}, glm::vec3{1.0, 1.0, 1.0}},
     };
 
     Transform goalTransform;
     goalTransform.Position = glm::vec3{10.0, 2.0, 10.0};
-    scene.GoalPosition = goalTransform;
+    m_scene.GoalPosition = goalTransform;
     //
     //
     // GENERATE COUPLE OF ENTITIES //
@@ -104,7 +129,7 @@ namespace LumiCore::Utility::Scene
       ecs->AddComponent(entity, transform);
     }
 
-    return scene;
+    return true;
   }
 
   nlohmann::json SceneSerializer::TransformToJson(const ::LumiCore::Transform& transfrom)
@@ -129,10 +154,14 @@ namespace LumiCore::Utility::Scene
     json entities = json::array();
     for (const auto& entity : ecs->GetAliveEntities())
     {
+      // we don't want to save the players entity
+      if (ecs->EntityHasComponent<PlayerComponent>(entity)) continue;
+
       Transform transform = ecs->GetComponent<Transform>(entity);
       ModelComponent model = ecs->GetComponent<ModelComponent>(entity);
 
-      const bool hasTexturePath = (model.TexturePath.empty() || model.TexturePath == "---");
+
+      const bool hasTexturePath = (!model.TexturePath.empty() && !(model.TexturePath == "---"));
 
       entities.push_back(json{
           {"entity_name", transform.Name},
@@ -152,24 +181,23 @@ namespace LumiCore::Utility::Scene
     };
   }
 
-  std::optional<::LumiCore::Scene::Scene> SceneSerializer::ReadJsonFileFormat(const std::string& newScene)
+  bool SceneSerializer::ReadJsonFileFormat(const std::string& newScene)
   {
     std::ifstream file(newScene);
     if (!file.is_open())
     {
       LOG_CRITICAL("Save file could not be opened");
-      return std::nullopt;
+      return false;
     }
 
     ECS::ECSFacade* ecsFacade = ECS::ECSFacade::GetInstance();
 
     // Create scene struct
-    Scene scene;
     json data = json::parse(file);
 
-    scene.SceneName = data.value("scene_name", "");
-    LOG_INFO("Scene loading {} ", scene.SceneName);
-
+    m_scene.SceneName = data.value("scene_name", "");
+    m_scene.FilePath = newScene;
+    LOG_INFO("Scene loading {} ", m_scene.SceneName);
 
     //// save spawn points ////
     for (const auto& spawnPoint : data["spawn_transforms"])
@@ -183,15 +211,15 @@ namespace LumiCore::Utility::Scene
       {
         transform.Rotation = ParseJsonVec3(spawnPoint["rotation"], "spawnPoint.Rotation");
       }
-      scene.SpawnPoints.emplace_back(transform);
+      m_scene.SpawnPoints.emplace_back(transform);
     }
-    if (scene.SpawnPoints.empty())
+    if (m_scene.SpawnPoints.empty())
     {
       LOG_CRITICAL("No spawn points found. Has created a default spawn point");
 
       Transform transform;
       transform.Name = "Spawn point 1";
-      scene.SpawnPoints.emplace_back(transform);
+      m_scene.SpawnPoints.emplace_back(transform);
     }
 
     //// Save goal position ////
@@ -208,7 +236,7 @@ namespace LumiCore::Utility::Scene
         {
           transform.Rotation = ParseJsonVec3(tra["rotation"], "spawnPoint.Rotation");
         }
-        scene.GoalPosition = transform;
+        m_scene.GoalPosition = transform;
       }
       else LOG_CRITICAL("No Goal position found.");
     }
@@ -249,7 +277,7 @@ namespace LumiCore::Utility::Scene
       ecsFacade->AddComponent(entity, transform);
     } // for loop
 
-    return scene;
+    return true;
   }
 
   glm::vec3 SceneSerializer::ParseJsonVec3(const nlohmann::json& array, const std::string& typeName,

@@ -25,22 +25,27 @@ namespace LumiCore::Scene
 
     std::vector<std::unique_ptr<PlayerStuff::Player>> m_activePlayers;
 
-    Scene m_currentScene;
+    std::unique_ptr<Scene> m_currentScene;
+    std::string m_currentSceneFilePath;
 
     bool LoadInScenes();
 
     void RegeneratePlayers();
 
   public:
+    void Initialize();
+
     const std::vector<std::string>& GetAllScenes();
 
     const Scene& SwitchScene(std::string& sceneName);
 
     Scene& GetCurrentScene()
     {
-      return m_currentScene;
+      return *m_currentScene;
     };
 
+    bool SaveActiveScene(const std::string& path);
+    bool SaveActiveScene();
 
     void CreateNewPlayer();
     void RemovePlayer(const int index);

@@ -2,7 +2,6 @@
 
 #include "glm/ext/vector_float3.hpp"
 #include <nlohmann/json_fwd.hpp>
-#include <optional>
 #include <string>
 
 namespace LumiCore
@@ -21,20 +20,24 @@ namespace LumiCore::Utility::Scene
   {
 
   public:
-    static bool SaveSceneToFile(const ::LumiCore::Scene::Scene& scene);
+    explicit SceneSerializer(::LumiCore::Scene::Scene& scene) : m_scene(scene) {};
 
-    static std::optional<::LumiCore::Scene::Scene> LoadSceneFromFile(const std::string& path);
+    bool SaveSceneToFile(const std::string& filePath);
 
-    static ::LumiCore::Scene::Scene GenerateDefaultScene(const std::string& path);
+    bool LoadSceneFromFile(const std::string& filePath);
+
+    bool GenerateDefaultScene(const std::string& filePath);
 
   private:
-    static nlohmann::json TransformToJson(const ::LumiCore::Transform& transfrom);
-    static nlohmann::json SceneToJson(const ::LumiCore::Scene::Scene& scene);
+    ::LumiCore::Scene::Scene& m_scene;
 
-    static std::optional<::LumiCore::Scene::Scene> ReadJsonFileFormat(const std::string& newScene);
+    nlohmann::json TransformToJson(const ::LumiCore::Transform& transfrom);
+    nlohmann::json SceneToJson(const ::LumiCore::Scene::Scene& scene);
 
-    static glm::vec3 ParseJsonVec3(const nlohmann::json& array, const std::string& typeName,
-                                   glm::vec3 fallbackValue = {0.0, 0.0, 0.0});
+    bool ReadJsonFileFormat(const std::string& newScene);
+
+    glm::vec3 ParseJsonVec3(const nlohmann::json& array, const std::string& typeName,
+                            glm::vec3 fallbackValue = {0.0, 0.0, 0.0});
   };
 
 } // namespace LumiCore::Utility::Scene
