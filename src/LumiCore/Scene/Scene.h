@@ -6,7 +6,7 @@
 
 namespace LumiCore
 {
-  struct Transform;
+  class Transform;
 
   namespace ECS
   {

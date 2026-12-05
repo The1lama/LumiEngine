@@ -94,10 +94,11 @@ namespace LumiCore::Scene
       auto entity = ecs->CreateEntity();
 
       Transform transform = GetCurrentScene().GetSpawnTransformByIndex((int)i);
+      transform.Name = std::format("Player {}", i);
+
       ecs->AddComponent(entity, PlayerComponent{i});
       ecs->AddComponent(entity, transform);
-      ecs->AddComponent(entity, ModelComponent{"assets/objects/cat/Maxwell.obj"});
-      ecs->AddComponent(entity, NameComponent{std::format("Player {}", i)});
+      ecs->AddComponent(entity, ModelComponent{"assets/objects/cat/Maxwell.obj", "---"});
 
       auto& player = m_activePlayers[i];
       player->EntityId = entity;
@@ -120,11 +121,11 @@ namespace LumiCore::Scene
     auto entity = ecs->CreateEntity();
     const unsigned int playerIndex = m_activePlayers.size();
     Transform transform = GetCurrentScene().GetSpawnTransformByIndex((int)playerIndex);
+    transform.Name = std::format("Player {}", playerIndex);
 
     ecs->AddComponent(entity, PlayerComponent{playerIndex});
     ecs->AddComponent(entity, transform);
-    ecs->AddComponent(entity, ModelComponent{"assets/objects/cat/Maxwell.obj"});
-    ecs->AddComponent(entity, NameComponent{std::format("Player {}", playerIndex)});
+    ecs->AddComponent(entity, ModelComponent{"assets/objects/cat/Maxwell.obj", "---"});
 
     m_activePlayers.emplace_back(std::make_unique<PlayerStuff::Player>(entity, playerIndex));
 

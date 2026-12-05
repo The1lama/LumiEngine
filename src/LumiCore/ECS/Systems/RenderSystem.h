@@ -3,6 +3,7 @@
 #include "../System.h"
 
 class Shader;
+
 namespace LumiCore
 {
 

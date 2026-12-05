@@ -9,14 +9,13 @@
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/trigonometric.hpp>
 
+
 namespace LumiCore::ECS::Systems
 {
-
 
   constexpr glm::vec3 forward(1.0f, 0.0f, 0.0f);
   constexpr glm::vec3 up(0.0f, 1.0f, 0.0f);
   constexpr glm::vec3 right(0.0f, 0.0f, 1.0f);
-
 
   void RenderSystem::Render(Shader& shader, Resources::AssetManagers& resources)
   {
@@ -28,11 +27,10 @@ namespace LumiCore::ECS::Systems
       auto& transformComponent = facade->GetComponent<Transform>(entity);
 
       Texture texture;
-      if (facade->EntityHasComponent<TextureComponent>(entity))
+      if (!modelComponent.TexturePath.empty() && !(modelComponent.TexturePath == "---"))
       {
-        auto& textureComponent = facade->GetComponent<TextureComponent>(entity);
-        // do override the model texture somehow
-        texture = resources.Textures.Get(textureComponent.Path, resources);
+        // Do override the model texture somehow
+        texture = resources.Textures.Get(modelComponent.TexturePath, resources);
       }
 
       glActiveTexture(GL_TEXTURE0);
@@ -51,9 +49,9 @@ namespace LumiCore::ECS::Systems
       shader.SetMatrix4("u_Model", modelMatrix);
 
       // Get model from resource manager
-      auto& model = resources.Models.Get(modelComponent.Path, resources);
+      auto& model = resources.Models.Get(modelComponent.ModelPath, resources);
 
-      model.Draw(shader);
+      model.Draw(shader, texture);
     }
   }
 

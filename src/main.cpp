@@ -1,4 +1,5 @@
 #include "LumiCore/ECS/Systems/ImGuiSystem.h"
+#include "LumiCore/Editor/EditorWindows.h"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Camera.h"
@@ -188,22 +189,8 @@ namespace WindowOpenGL
   };
 } // namespace WindowOpenGL
 
-void CallbackKeyPressFunction()
-{
-  LOG_DEBUG("Keypress callback has beedn called");
-}
-
-
 namespace Pipeline
 {
-  using namespace PlayerStuff;
-
-  // This is where we are moving the player and modifying the player struct position
-  void GameLogic(const int activePlayers, std::vector<std::unique_ptr<Player>>& players,
-                 std::shared_ptr<LumiCore::ECS::Systems::PlayerSystem> playerSystem)
-  {
-    playerSystem->UpdateIntent(players);
-  };
 
   // return the aspect ratio
   float UpdateViewPort(GLFWwindow* window, const int playerIndex, const int activePlayers)
@@ -260,7 +247,7 @@ namespace Pipeline
     shader.Use();
     for (int i = 0; i < activePlayers; ++i)
     {
-      Player* player = players[i].get();
+      PlayerStuff::Player* player = players[i].get();
 
       // Maybe change view port, then we also need to change the aspect ratio
       player->Camera.SetAspectRatio(UpdateViewPort(window, i, activePlayers));
@@ -270,13 +257,13 @@ namespace Pipeline
 
       renderSystem->Render(shader, resources);
     }
+
     glDisable(GL_SCISSOR_TEST);
   };
 
 } // namespace Pipeline
 
-void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io,
-                     std::shared_ptr<LumiCore::ECS::Systems::ImGuiSystem> imGuiSystem);
+void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io);
 
 int main()
 {
@@ -315,6 +302,7 @@ int main()
   auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
   ecs->Initialize();
 
+
   LumiCore::Scene::SceneManager SceneManager;
   {
     const std::vector<std::string> allscenes = SceneManager.GetAllScenes();
@@ -325,6 +313,10 @@ int main()
       return -1;
     }
   }
+  SceneManager.CreateNewPlayer();
+  //  SceneManager.CreateNewPlayer();
+  
+  Editor::Window imGuiWindows;
 
   LumiCore::Resources::AssetManagers resources;
 
@@ -350,25 +342,18 @@ int main()
   playerSignature.set(ecs->GetComponentType<LumiCore::PlayerComponent>());
   ecs->SetSystemSignature<LumiCore::ECS::Systems::PlayerSystem>(playerSignature);
 
-  auto imguiSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::ImGuiSystem>();
-  LumiCore::ECS::Signature imguiSignature;
-  imguiSignature.set(ecs->GetComponentType<LumiCore::Transform>());
-  imguiSignature.set(ecs->GetComponentType<LumiCore::NameComponent>());
-  ecs->SetSystemSignature<LumiCore::ECS::Systems::ImGuiSystem>(imguiSignature);
-
   ///////////////
 
   bool showAnotherWindow{false};
 
-  SceneManager.CreateNewPlayer();
-  SceneManager.CreateNewPlayer();
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window))
   {
     float runningTime = (float)glfwGetTime();
 
-    StartImGUIFrame(showAnotherWindow, SceneManager, io, imguiSystem);
+    StartImGUIFrame(showAnotherWindow, SceneManager, io);
+    imGuiWindows.DrawWindows();
 
     //////////////////////
     //// Handle input ////
@@ -377,12 +362,11 @@ int main()
     // need to call update so that we can send out the event for the different key states
     inputManager.Update();
 
-
     //////////////////////
     //// Handle Logic ////
     //////////////////////
 
-    Pipeline::GameLogic((int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers(), playerSystem);
+    playerSystem->UpdateIntent(SceneManager.GetAllPlayers());
 
     //////////////////////////
     //// Handle Rendering ////
@@ -413,8 +397,7 @@ int main()
 
 static bool bShowEcsDataWindow{true};
 
-void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io,
-                     std::shared_ptr<LumiCore::ECS::Systems::ImGuiSystem> imGuiSystem)
+void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io)
 {
   // Start ImGui frame
   ImGui_ImplOpenGL3_NewFrame();
@@ -426,7 +409,6 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
     ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
     ImGui::Checkbox("Check Scene List", &showAnotherWindow);
     ImGui::Checkbox("Show ECS stats", &bShowEcsDataWindow);
-
 
     // Show or hide scenes we can switch to
     if (ImGui::CollapsingHeader("Scenes"))
@@ -464,15 +446,6 @@ void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sce
         sceneManager.CreateNewPlayer();
       }
     }
-
-    ImGui::End();
-  }
-
-  if (bShowEcsDataWindow)
-  {
-    ImGui::Begin("ECS Data", &bShowEcsDataWindow);
-
-    imGuiSystem->ListAllPlacedEntities();
 
     ImGui::End();
   }

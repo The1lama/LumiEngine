@@ -69,7 +69,7 @@ namespace LumiCore::Scene
       }
       else if (prefix == std::string("sp")) // spawn point, is in a vector as there could be more SpawnPoints in scene
       {
-        Transform transfrom;
+        Transform transfrom{};
         std::string stringTransform;
 
         // Get Position
@@ -112,43 +112,43 @@ namespace LumiCore::Scene
       }
       else if (prefix == std::string("e")) // Create Object/ model
       {
-        // Objects::GameObject object;
         auto entity = ecsFacade->CreateEntity();
-
         LOG_DEBUG("Created entity {}", entity);
+
+        Transform transform{};
 
         // Get Entity name
         std::string output;
         ss >> output;
-        ecsFacade->AddComponent(entity, NameComponent{output});
+
+        transform.Name = output;
 
         // get model path
-        std::string filePath;
-        ss >> filePath;
+        std::string model;
+        ss >> model;
+        ss >> output;
+
+        output = "assets/textures/" + output;
+        if (output == "assets/textures/NONE")
+        {
+          output = "---";
+        }
 
         // object.ModelPath = "assets/objects/" + filePath;
         //
         // Add the model component to entity
-        ecsFacade->AddComponent(entity, ModelComponent{"assets/objects/" + filePath});
+        ecsFacade->AddComponent(entity, ModelComponent{"assets/objects/" + model, output});
 
         // Get texture if there is a specified
-        ss >> filePath;
         //
         // if (filePath != "NONE") object.TexturePath = "assets/textures/" + filePath;
         //
         // only add a texture component if we want to override the texture on the model.
         // else we will not add the texture component to the entity, and on render we handel
         // if we should override the textures
-        if (filePath != "NONE")
-        {
-          ecsFacade->AddComponent(entity, TextureComponent{"assets/textures/" + filePath});
-        }
 
-        Transform transform;
-        std::string posi;
-
-        ss >> posi;
-        std::vector<std::string> positions = LumiCore::Utility::SplitString(posi, ",");
+        ss >> output;
+        std::vector<std::string> positions = LumiCore::Utility::SplitString(output, ",");
         if (!LumiCore::Utility::VectorIsGreaterOrEqualTo(positions, 3))
         {
           LOG_WARNING("Could not load in {} row. As poition is wrongly formated", row);
@@ -157,8 +157,8 @@ namespace LumiCore::Scene
         transform.Position = glm::vec3(std::stof(positions[0]), std::stof(positions[1]), std::stof(positions[2]));
 
         // Get Rotation
-        ss >> posi;
-        positions = LumiCore::Utility::SplitString(posi, ",");
+        ss >> output;
+        positions = LumiCore::Utility::SplitString(output, ",");
         if (!LumiCore::Utility::VectorIsGreaterOrEqualTo(positions, 3))
         {
           LOG_WARNING("Could not load in {} row. As Rotation is wrongly formated", row);
@@ -167,8 +167,8 @@ namespace LumiCore::Scene
         transform.Rotation = glm::vec3(std::stof(positions[0]), std::stof(positions[1]), std::stof(positions[2]));
 
         // Get Scale
-        ss >> posi;
-        positions = LumiCore::Utility::SplitString(posi, ",");
+        ss >> output;
+        positions = LumiCore::Utility::SplitString(output, ",");
         if (!LumiCore::Utility::VectorIsGreaterOrEqualTo(positions, 3))
         {
           LOG_WARNING("Could not load in {} row. As Scale is wrongly formated", row);

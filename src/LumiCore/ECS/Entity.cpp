@@ -1,6 +1,7 @@
 #include "Entity.h"
 #include <cassert>
 
+#include "../Utility.h"
 #include "../logger/Logger.h"
 
 
@@ -41,28 +42,26 @@ namespace LumiCore::ECS
 
   void EntityManager::SetSignature(Entity entity, Signature signature)
   {
-    if (entity >= MaxEntities)
-    {
-      LOG_WARNING("entity ID out of range");
-      return;
-    }
+    assert(entity < MaxEntities && "entity ID out of range");
 
     m_signatures[entity] = signature;
   }
 
   Signature EntityManager::GetSignature(Entity entity)
   {
-    if (entity >= MaxEntities)
-    {
-      LOG_WARNING("entity ID out of range");
-      return -1;
-    }
+    assert(entity < MaxEntities && "entity ID out of range");
 
     return m_signatures[entity];
   }
+
   const std::vector<Entity>& EntityManager::GetAliveEntities() const
   {
     return m_aliveEntities;
+  }
+
+  bool EntityManager::IsValidEntity(Entity entity) const
+  {
+    return Utility::ContainsInVector(m_aliveEntities, entity);
   }
 
 } // namespace LumiCore::ECS

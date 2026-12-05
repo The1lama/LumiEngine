@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Utility/Singleton.h"
+#include "../logger/Logger.h"
 #include "Components.h"
 #include "ECSTypes.h"
 #include "Entity.h"
@@ -25,6 +26,8 @@ namespace LumiCore::ECS
     ECSFacade();
     ~ECSFacade();
 
+    void Shutdown();
+
     // Entity
     void Initialize();
 
@@ -34,6 +37,13 @@ namespace LumiCore::ECS
 
     const std::vector<Entity>& GetAliveEntities() const;
 
+    /**
+     * Checks if the entity is alive
+     *
+     * @ return bool: If the entity is alive
+     */
+    bool IsValidEntity(Entity entity) const;
+
     // Component
     template <typename T>
     void RegisterComponent();
@@ -41,8 +51,12 @@ namespace LumiCore::ECS
     template <typename T>
     void AddComponent(Entity entity, T component);
 
+    void AddComponent(Entity entity, std::string componentStringName);
+
     template <typename T>
     inline ComponentType GetComponentType();
+
+    std::vector<std::string> GetAllComponentByString() const;
 
     template <typename T>
     void RemoveComponent(Entity entity);
@@ -53,6 +67,8 @@ namespace LumiCore::ECS
     template <typename T>
     bool EntityHasComponent(Entity entity);
 
+    bool EntityHasComponent(Entity entity, const std::string& componentName);
+
     // Systems
     template <typename T>
     std::shared_ptr<T> RegisterSystem();
@@ -60,11 +76,15 @@ namespace LumiCore::ECS
     template <typename T>
     void SetSystemSignature(Signature signature);
   };
+
+  //// FUNCTIONS ////
+
   template <typename T>
   inline bool ECSFacade::EntityHasComponent(Entity entity)
   {
     return m_entityManager->GetSignature(entity).test(GetComponentType<T>());
   }
+
 #pragma region Component
 
   template <typename T>
@@ -96,7 +116,6 @@ namespace LumiCore::ECS
   {
     return m_componentManager->GetComponentType<T>();
   }
-
 
   template <typename T>
   inline void ECSFacade::RemoveComponent(Entity entity)

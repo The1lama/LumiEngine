@@ -1,7 +1,8 @@
 #pragma once
 
 #include "../Utility/Singleton.h"
-#include <format>
+#include "imgui.h"
+#include <chrono>
 #include <fstream>
 
 namespace LumiCore::Logger
@@ -14,13 +15,27 @@ namespace LumiCore::Logger
     INFO,
     WARNING,
     CRITICAL,
-    ERROR
+    ERROR,
   };
 
   class Logger : public Utility::Function::Singleton<Logger>
   {
   private:
+    struct LogData
+    {
+      std::string Time;
+      std::string Info;
+      std::string Location;
+      ELogVerbose VerboseLevel;
+    };
+
+
+    std::vector<LogData> m_history;
+
     ELogVerbose m_minLogLevel = ELogVerbose::DEBUG;
+
+    std::string GetCurrentTime() const;
+    std::string FormatExectionLocation(const std::string& executionFile, const int lineNumber) const;
 
     std::ofstream m_currentFile;
 
@@ -31,12 +46,11 @@ namespace LumiCore::Logger
     bool RenameOldFile(const std::string& oldFile);
     int GetFileAmountInDirectory(const std::string& filePath);
 
-    void LogToConsole(const std::string& logInfo);
+    void LogToConsole(const LogData& data);
     void LogToFile(const std::string& logInfo);
 
     std::string EnumToString(const ELogVerbose level) const;
-    std::string LogFormat(const std::string& message, const ELogVerbose level, const std::string executionFile,
-                          const int lineNumber);
+    std::string LogFormat(const LogData& data);
 
   public:
     Logger();
@@ -48,6 +62,8 @@ namespace LumiCore::Logger
 
     // Used if we want to change the logfile
     void ChangeLogFile(std::string filePath);
+
+    void DrawLogWindow();
   };
 
 } // namespace LumiCore::Logger
