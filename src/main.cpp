@@ -1,6 +1,7 @@
+#define STB_IMAGE_IMPLEMENTATION
+
 #include "LumiCore/ECS/Systems/ImGuiSystem.h"
 #include "LumiCore/Editor/EditorWindows.h"
-#define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Camera.h"
 #include "LumiCore/ComponentTypes.h"
@@ -17,7 +18,7 @@
 #include "LumiCore/Scene/Scene.h"
 #include "LumiCore/Scene/SceneManager.h"
 #include "LumiCore/Shader.h"
-#include "LumiCore/Utility.h"
+#include "LumiCore/Utility/Utility.h"
 #include "LumiCore/logger/Logger.h"
 
 #include <GLFW/glfw3.h>
@@ -28,10 +29,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
 
 namespace WindowOpenGL
 {
@@ -279,44 +276,28 @@ int main()
   LOG_INFO("OpenGL: {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
   LOG_INFO("Renderer: {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 
-
-  //// ImGui Initialization ////
-  IMGUI_CHECKVERSION();
-  ImGui::CreateContext();
-  ImGuiIO& io = ImGui::GetIO();
-  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard control
-  io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Gamepad control
-  io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable Docking Branch
-
   // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
   // ignored. Such as Backspace, CTRL
   //
   // Initializes Input system so it is a singleton should only need to do once
   auto& inputManager = LumiCore::InputSystem::InputSystem::GetInstance()->Initialize(window);
 
-
-  // The second parameter will install GLFW callbacks and chain them to ImGui
-  ImGui_ImplGlfw_InitForOpenGL(window, true);
-  ImGui_ImplOpenGL3_Init();
+  Editor::Window imGuiWindows(window);
 
   auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
   ecs->Initialize();
 
-
   LumiCore::Scene::SceneManager SceneManager;
+  SceneManager.Initialize();
   {
     const std::vector<std::string> allscenes = SceneManager.GetAllScenes();
     std::string level = std::string("cats.lscene"); // main.lscene // guy.lscene // cats.lscene
-    if (const LumiCore::Scene::Scene* scene = SceneManager.SwitchScene(level); scene == nullptr)
-    {
-      glfwTerminate();
-      return -1;
-    }
+    SceneManager.SwitchScene(level);
   }
   SceneManager.CreateNewPlayer();
   //  SceneManager.CreateNewPlayer();
-  
-  Editor::Window imGuiWindows;
+
+  imGuiWindows.Initialize(&SceneManager);
 
   LumiCore::Resources::AssetManagers resources;
 
@@ -344,16 +325,12 @@ int main()
 
   ///////////////
 
-  bool showAnotherWindow{false};
-
-
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window))
   {
     float runningTime = (float)glfwGetTime();
 
-    StartImGUIFrame(showAnotherWindow, SceneManager, io);
-    imGuiWindows.DrawWindows();
+    imGuiWindows.BeginDraw();
 
     //////////////////////
     //// Handle input ////
@@ -376,79 +353,17 @@ int main()
     Pipeline::RenderPlay(window, shader, (int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers(),
                          SceneManager.GetCurrentScene(), resources, renderSystem);
 
-    // End ImGui frame and draws the ImGui frames
-    ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
+    imGuiWindows.EndDraw();
     glfwSwapBuffers(window);
   }
 
-  // Shutdown for ImGui
-  ImGui_ImplOpenGL3_Shutdown();
-  ImGui_ImplGlfw_Shutdown();
-  ImGui::DestroyContext();
+  imGuiWindows.CleanUp();
 
   // Clean up all of the keybinds we have added
   LumiCore::InputSystem::InputSystem::GetInstance()->Reset();
 
   glfwTerminate();
   return 0;
-}
-
-static bool bShowEcsDataWindow{true};
-
-void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io)
-{
-  // Start ImGui frame
-  ImGui_ImplOpenGL3_NewFrame();
-  ImGui_ImplGlfw_NewFrame();
-  ImGui::NewFrame();
-
-  { // Draw scene switcher
-    ImGui::Begin("LumiEngine");
-    ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-    ImGui::Checkbox("Check Scene List", &showAnotherWindow);
-    ImGui::Checkbox("Show ECS stats", &bShowEcsDataWindow);
-
-    // Show or hide scenes we can switch to
-    if (ImGui::CollapsingHeader("Scenes"))
-    {
-      std::vector<std::string> sceneList = sceneManager.GetAllScenes();
-
-      ImGui::Text("Switch Scene by Pressing on the button");
-      for (int i = 0; i < sceneList.size(); ++i)
-      {
-        std::string name = sceneList[i];
-        ImGui::SameLine();
-        if (ImGui::Button(name.c_str()))
-        {
-          // Switch the scene
-          sceneManager.SwitchScene(name);
-        }
-      }
-      if (ImGui::Button("Close"))
-      {
-        showAnotherWindow = false;
-      }
-    }
-
-    // switch between split screen or not
-    ImGui::Text("Switch between split screen");
-    ImGui::SameLine();
-    if (ImGui::Button("Toggle"))
-    {
-      if (sceneManager.GetAllPlayerCount() == 2)
-      {
-        sceneManager.RemovePlayer(1);
-      }
-      else
-      {
-        sceneManager.CreateNewPlayer();
-      }
-    }
-
-    ImGui::End();
-  }
 }
 
 

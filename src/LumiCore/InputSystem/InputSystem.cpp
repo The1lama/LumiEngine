@@ -1,5 +1,5 @@
 #include "InputSystem.h"
-#include "../Utility.h"
+#include "../Utility/Utility.h"
 
 #include "GLFW/glfw3.h"
 #include "imgui.h"

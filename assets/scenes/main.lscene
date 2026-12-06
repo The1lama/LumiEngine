@@ -1,23 +1,100 @@
-o Main Level
+{
+  "scene_name": "Main Level",
+  "spawn_transforms": [
+    {
+      "position": [0.0, 1.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0]
+    },
+    {
+      "position": [-6.0, 1.0, 30.0],
+      "rotation": [0.0, 0.0, 0.0]
+    }
+  ],
+  "goal_transform": {
+    "position": [8.0, 1.0, 0.0],
+    "rotation": [0.0, 0.0, 0.0]
+  },
+  "entities": [
+    {
+      "entity_name": "Ground",
+      "model_path": "assets/objects/engine/Plane.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [0.0, -4.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [20.0, 20.0, 20.0]
+    },
+    {
+      "entity_name": "Cube1",
+      "model_path": "assets/objects/engine/Cube.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [2.0, 2.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    {
+      "entity_name": "MaleViliger",
+      "model_path": "assets/objects/guy/MaleVillager.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [10.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 0.0, 1.0]
+    },
+    {
+      "entity_name": "Barrel",
+      "model_path": "assets/objects/barrel/barrel.ob",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [-2.0, 0.8, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Maxwell",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [0.0, 0.8, 10.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Cat_2",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [2.0, 0.8, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Guy",
+      "model_path": "assets/objects/guy/MaleVillager.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [-2.0, -1.5, 0.0],
+      "rotation": [0.0, 45.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "BuildingTall",
+      "model_path": "assets/objects/building/TallBuilding02.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [2.0, -2.0, 4.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    {
+      "entity_name": "SmallBuilding",
+      "model_path": "assets/objects/smallBuilding/SmallBuilding02.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [8.0, -2.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    {
+      "entity_name": "MiniBuildig",
+      "model_path": "assets/objects/smallBuilding/SmallBuilding0.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [0.0, -2.0, 8.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.4, 0.4, 0.4]
+    }
+  ]
+}
 
-#  Position Rotation
-sp   0,1,0  0,0,0
-sp  -6,1,30  0,0,0
-
-# Position
-gp 8,1,0
-
-# Static models
-STATIC 
-# Object_Name   Model_Name                     Texture_Name   POS      ROTATION     SCALE
-e Ground    engine/Plane.obj                  uvTest.png   0,-4,0     0,0,0     20.0,20.0,20.0
-e Cube1     engine/Cube.obj                   uvTest.png   2,2,2      0,0,0     0.2,0.2,0.2
-e MaleViliger    guy/MaleVillager.obj              uvTest.png         10,0,0      0,0,0     1,0,1.0,1.0
-e Barrel    barrel/barrel.ob                  uvTest.png  -2,0.8,0    0,0,0     0.5,0.5,0.5
-e Maxwell    cat/Maxwell.obj                   uvTest.png   0,0.8,10    0,0,0     0.5,0.5,0.5
-e Cat_2    cat/Maxwell.obj                   uvTest.png   2,0.8,0    0,0,0     0.5,0.5,0.5
-e Guy    guy/MaleVillager.obj              uvTest.png  -2,-1.5,0   0,45,0    0.5,0.5,0.5
-e BuildingTall    building/TallBuilding02.obj       uvTest.png         2,-2,4     0,0,0     0.2,0.2,0.2
-e SmallBuilding    smallBuilding/SmallBuilding02.obj uvTest.png   8,-2,0     0,0,0     0.4,0.4,0.4
-e MiniBuildig    smallBuilding/SmallBuilding0.obj  uvTest.png   0,-2,8     0,0,0     0.4,0.4,0.4
-END

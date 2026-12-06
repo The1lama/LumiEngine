@@ -1,6 +1,8 @@
 #pragma once
 
 
+#include "ComponentTypes.h"
+#include "ECS/Systems/RenderSystem.h"
 #include "Mesh.h"
 #include "assimp/material.h"
 
@@ -11,20 +13,31 @@ struct aiNode;
 struct aiMesh;
 struct aiScene;
 
-namespace LumiCore::Resources
+namespace LumiCore
 {
-  struct AssetManagers;
-} // namespace LumiCore::Resources
+  namespace Resources
+  {
+    struct AssetManagers;
+
+  } // namespace Resources
+  namespace Renderer
+  {
+    struct RenderData;
+  } // namespace Renderer
+
+} // namespace LumiCore
 
 namespace LumiCore
 {
+  struct Texture;
 
   class Model
   {
   public:
     Model(const std::string& path, Resources::AssetManagers& resources);
 
-    void Draw(const Shader& shader);
+    void Draw(const Shader& shader, const Texture& overrideTexture);
+
     bool IsValid() const;
 
   private:
@@ -44,6 +57,9 @@ namespace LumiCore
 
     std::vector<Texture> LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
                                               Resources::AssetManagers& resources);
+
+    void GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
+                                Resources::AssetManagers& resources);
   };
 
 } // namespace LumiCore

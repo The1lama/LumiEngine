@@ -1,23 +1,107 @@
-o Master of Cats
-
-# Position Rotation
-sp  20,1,0 -180,0,0
-sp -20,1,0 0,0,0
-
-# Position
-gp 8,1,0
-
-# Static models
-STATIC 
-#  Object_Name     Model_Name                     Texture_Name   POS      ROTATION     SCALE
-e Plane       engine/Plane.obj                  noise.jpg   0,-4,0     0,0,0     20.0,20.0,20.0
-e Cat_1       cat/Maxwell.obj                   uvTest.png   2,2,2      0,0,0     0.2,0.2,0.2
-e Cat_2       cat/Maxwell.obj                   NONE         10,0,0      0,0,0     1,0,1.0,1.0
-e Cat_3       cat/Maxwell.ob                    uvTest.png  -2,0.8,0    0,0,0     0.5,0.5,0.5
-e Cat_4       cat/Maxwell.obj                   uvTest.png   0,0.8,10    0,0,0     0.5,0.5,0.5
-e Cat_5       cat/Maxwell.obj                   uvTest.png   2,0.8,0    0,0,0     0.5,0.5,0.5
-e Cat_6       cat/Maxwell.obj                   uvTest.png  -2,-1.5,0   0,45,0    0.5,0.5,0.5
-e Cat_7       cat/Maxwell.obj                   NONE        2,-2,4     0,0,0     0.2,0.2,0.2
-e Cat_8       cat/Maxwell.obj                   uvTest.png   8,-2,0     0,0,0     0.4,0.4,0.4
-e Cat_9       cat/Maxwell.obj                   uvTest.png   0,-2,8     0,0,0     0.4,0.4,0.4
-END
+{
+  "scene_name": "Master of Cats",
+  "spawn_transforms": [
+    {
+      "position": [20.0, 1.0, 0.0],
+      "rotation": [-180.0, 0.0, 0.0]
+    },
+    {
+      "position": [-20.0, 1.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0]
+    }
+  ],
+  "goal_transform": {
+    "position": [8.0, 1.0, 0.0],
+    "rotation": [0.0, 0.0, 0.0]
+  },
+  "entities": [
+    {
+      "entity_name": "Plane",
+      "model_path": "assets/objects/engine/Plane.obj",
+      "texture_path": "assets/textures/noise.jpg",
+      "position": [0.0, -4.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [20.0, 20.0, 20.0]
+    },
+    {
+      "entity_name": "Cat_1",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [2.0, 2.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    {
+      "entity_name": "Cat_2",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": null,
+      "position": [10.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 0.0, 1.0]
+    },
+    {
+      "entity_name": "Cat_3",
+      "model_path": "assets/objects/cat/Maxwell.ob",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [-2.0, 0.8, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "MissingDefaultTextire",
+      "model_path": "assets/objects/catMissingTexture/Maxwell.obj",
+      "texture_path": null,
+      "position": [-8.0, 2.8, 4.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Cat_4",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [0.0, 0.8, 10.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Cat_5",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [2.0, 0.8, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Cat_6",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [-2.0, -1.5, 0.0],
+      "rotation": [0.0, 45.0, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    {
+      "entity_name": "Cat_7",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": null,
+      "position": [2.0, -2.0, 4.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    {
+      "entity_name": "Cat_8",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [8.0, -2.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    {
+      "entity_name": "Cat_9",
+      "model_path": "assets/objects/cat/Maxwell.obj",
+      "texture_path": "assets/textures/uvTest.png",
+      "position": [0.0, -2.0, 8.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.4, 0.4, 0.4]
+    }
+  ]
+}

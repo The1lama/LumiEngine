@@ -1,10 +1,12 @@
 #pragma once
 
-#include "Utility.h"
+#include "Utility/Utility.h"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include "imgui.h"
 #include "imgui_stdlib.h"
+#include <limits.h>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -181,7 +183,7 @@ namespace LumiCore
 
   struct Texture
   {
-    unsigned int Id;
+    unsigned int Id = 0;
     std::string Type = "diffuse";
     std::string Path;
 

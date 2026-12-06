@@ -1,8 +1,9 @@
 #pragma once
 
 #include "ComponentTypes.h"
+#include "ECS/Systems/RenderSystem.h"
 #include "ResourceManager.h"
-#include "Utility.h"
+#include "Utility/Utility.h"
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <vector>
@@ -11,6 +12,11 @@ class Shader;
 
 namespace LumiCore
 {
+  namespace Renderer
+  {
+    struct RenderData;
+  } // namespace Renderer
+
   struct Vertex
   {
     glm::vec3 position;
@@ -23,7 +29,6 @@ namespace LumiCore
     Vertex(float pX, float pY, float pZ, float nX, float nY, float nZ, float uX, float uY) :
         position(glm::vec3(pX, pY, pZ)), normal(glm::vec3(nX, nY, nZ)), uvCoord(glm::vec2(uX, uY)) {};
   };
-
 
   struct MeshData
   {
@@ -48,7 +53,7 @@ namespace LumiCore
 
     bool IsValid() const;
 
-    virtual void Render(const Shader& shader);
+    virtual void Render(const Shader& shader, const Texture& overrideTexture);
     virtual void Release();
 
   protected:
