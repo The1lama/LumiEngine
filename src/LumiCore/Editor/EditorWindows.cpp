@@ -89,7 +89,7 @@ namespace Editor
     Toolbar();
 
     if (m_showHierarchy) Hierarchy();
-    if (!m_showInspector) Inspector();
+    if (m_showInspector) Inspector();
     if (m_showConsole) Console();
     if (m_showStats) Stats();
   }

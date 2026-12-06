@@ -1,3 +1,6 @@
+#include "LumiCore/Render/FrameBuffer.h"
+#include "imgui.h"
+#include <optional>
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/ECS/Systems/ImGuiSystem.h"
@@ -190,12 +193,9 @@ namespace Pipeline
 {
 
   // return the aspect ratio
-  float UpdateViewPort(GLFWwindow* window, const int playerIndex, const int activePlayers)
+  float UpdateViewPort(int windowWidth, int windowHeight, const int playerIndex, const int activePlayers)
   {
     // DO MATH for dividing up the window into a split screen
-    int windowWidth;
-    int windowHeight;
-    glfwGetFramebufferSize(window, &windowWidth, &windowHeight);
 
     if (windowHeight <= 0 || windowWidth <= 0) return 1.0f;
 
@@ -229,7 +229,8 @@ namespace Pipeline
   void RenderPlay(GLFWwindow* window, Shader& shader, const int activePlayers,
                   std::vector<std::unique_ptr<PlayerStuff::Player>>& players, LumiCore::Scene::Scene& scene,
                   LumiCore::Resources::AssetManagers& resources,
-                  std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem)
+                  std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem,
+                  LumiCore::Render::FrameBufferObject& frameBuffer)
   {
 
     glClearColor(.1f, .09f, .12f, 1.0f);
@@ -241,19 +242,49 @@ namespace Pipeline
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+
+    ImGui::Begin("Scene");
+    ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
+    const bool hasValidViewport = viewportPanelSize.x > 1.0f && viewportPanelSize.y > 1.0f;
+    ImGui::End();
+
+    int panelWidth = (int)viewportPanelSize.x;
+    int panelHeight = (int)viewportPanelSize.y;
+
+    if (frameBuffer.GetWidth() != panelWidth || frameBuffer.GetHeight() != panelHeight)
+    {
+      frameBuffer.Resize(panelWidth, panelHeight);
+    }
+
     shader.Use();
+    // Bind Frame buffer
+    frameBuffer.Bind();
     for (int i = 0; i < activePlayers; ++i)
     {
       PlayerStuff::Player* player = players[i].get();
 
       // Maybe change view port, then we also need to change the aspect ratio
-      player->Camera.SetAspectRatio(UpdateViewPort(window, i, activePlayers));
+      player->Camera.SetAspectRatio(UpdateViewPort(panelWidth, panelHeight, i, activePlayers));
 
       shader.SetMatrix4("u_View", player->Camera.GetViewMatrix());
       shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
 
       renderSystem->Render(shader, resources);
     }
+    // UnBind Frame buffer
+    frameBuffer.UnBind();
+
+    // Draw ImGui window for Scene
+    ImGui::Begin("Scene");
+    //
+    // change the aspect ratio of the camera from the size we got from viewportPanelSize;
+
+    unsigned int textureId = frameBuffer.GetColorTexture();
+
+    ImGui::Image(reinterpret_cast<void*>(textureId), ImVec2(viewportPanelSize.x, viewportPanelSize.y), ImVec2(0, 1),
+                 ImVec2(1.0f, 0.0f));
+
+    ImGui::End();
 
     glDisable(GL_SCISSOR_TEST);
   };
@@ -310,6 +341,9 @@ int main()
     return -2;
   }
 
+  LumiCore::Render::FrameBufferObject viewPortFrameBuffer;
+  viewPortFrameBuffer.Initialie();
+
   // Initialize ECS and register components that we can use
   auto renderSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::RenderSystem>();
   LumiCore::ECS::Signature renderSignature;
@@ -351,13 +385,14 @@ int main()
 
     /* Render here */
     Pipeline::RenderPlay(window, shader, (int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers(),
-                         SceneManager.GetCurrentScene(), resources, renderSystem);
+                         SceneManager.GetCurrentScene(), resources, renderSystem, viewPortFrameBuffer);
 
     imGuiWindows.EndDraw();
     glfwSwapBuffers(window);
   }
 
   imGuiWindows.CleanUp();
+  viewPortFrameBuffer.CleanUp();
 
   // Clean up all of the keybinds we have added
   LumiCore::InputSystem::InputSystem::GetInstance()->Reset();
