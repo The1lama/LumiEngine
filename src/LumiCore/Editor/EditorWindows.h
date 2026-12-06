@@ -39,6 +39,7 @@ namespace Editor
     bool m_showHierarchy{true};
     bool m_showInspector{true};
     bool m_showConsole{true};
+    bool m_showStats{true};
 
     ImGuiIO* m_io;
     ImGuiWindowFlags m_windowFlags = 0;
@@ -54,6 +55,7 @@ namespace Editor
     void Hierarchy();
     void Inspector();
     void Console();
+    void Stats();
 
     void ShowOpenScene();
   };

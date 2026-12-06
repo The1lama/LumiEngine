@@ -23,9 +23,17 @@ namespace Editor
     m_io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard control
     m_io->ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Gamepad control
     m_io->ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable Docking Branch
+    m_io->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     // Window Flags
     m_windowFlags |= ImGuiWindowFlags_MenuBar;
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    if (m_io->ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+      style.WindowRounding = 0.0f;
+      style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+    }
 
     // The second parameter will install GLFW callbacks and chain them to ImGui
     ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -57,6 +65,16 @@ namespace Editor
   {
     // End ImGui frame and draws the ImGui frames
     ImGui::Render();
+
+    if (m_io->ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+      GLFWwindow* backup_current_context = glfwGetCurrentContext();
+
+      ImGui::UpdatePlatformWindows();
+      ImGui::RenderPlatformWindowsDefault();
+
+      glfwMakeContextCurrent(backup_current_context);
+    }
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
   }
 
@@ -66,24 +84,20 @@ namespace Editor
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
-
-    ImGui::Begin("LumiEngine", nullptr, m_windowFlags);
+    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 
     Toolbar();
 
-    ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / m_io->Framerate, m_io->Framerate);
-
-    Hierarchy();
-    Inspector();
-    Console();
-
-    ImGui::End();
+    if (m_showHierarchy) Hierarchy();
+    if (!m_showInspector) Inspector();
+    if (m_showConsole) Console();
+    if (m_showStats) Stats();
   }
 
   void Window::Toolbar()
   {
     bool openSaveAsPopup = false;
-    if (ImGui::BeginMenuBar())
+    if (ImGui::BeginMainMenuBar())
     {
       if (ImGui::BeginMenu("File"))
       {
@@ -123,11 +137,12 @@ namespace Editor
         ImGui::Checkbox("Show Hierarchy", &m_showHierarchy);
         ImGui::Checkbox("Show Inspector", &m_showInspector);
         ImGui::Checkbox("Show Console", &m_showConsole);
+        ImGui::Checkbox("Show Stats", &m_showStats);
 
         ImGui::EndMenu();
       }
 
-      ImGui::EndMenuBar();
+      ImGui::EndMainMenuBar();
     }
 
     if (openSaveAsPopup)
@@ -172,7 +187,6 @@ namespace Editor
 
   void Window::Hierarchy()
   {
-    if (!m_showHierarchy) return;
 
     ImGui::Begin("Hierarchy", &m_showHierarchy);
     m_hierarchySystem->ListAllPlacedEntities(m_selectedEntity);
@@ -181,7 +195,6 @@ namespace Editor
 
   void Window::Inspector()
   {
-    if (!m_showInspector) return;
     ImGui::Begin("Inspector");
 
     auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
@@ -276,7 +289,6 @@ namespace Editor
 
   void Window::Console()
   {
-    if (!m_showConsole) return;
     LumiCore::Logger::Logger::GetInstance()->DrawLogWindow();
   }
 
@@ -300,6 +312,15 @@ namespace Editor
       ImGui::EndMenu();
     } // If- statement
       //
+  }
+
+  void Window::Stats()
+  {
+    ImGui::Begin("Stats");
+
+    ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / m_io->Framerate, m_io->Framerate);
+
+    ImGui::End();
   }
 } // namespace Editor
 //
