@@ -1,3 +1,6 @@
+
+
+
 # Lumi Engine
 ------
 
@@ -115,7 +118,6 @@ What has changed is that I have implemented Inspector, Hierarchy, console, and s
 
 How we are rendering the scene is in a framebuffer texture, that we bind and unbind between the render calls, and then using the texture to display an image in the ImGui Scene window. 
 
-<video src="media/Week6Editor.mp4" controls muted width="100%"></video>
-
+https://github.com/user-attachments/assets/769ef30d-334f-4ba3-82b7-1298024eda1c
 
 
