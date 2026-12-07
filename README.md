@@ -10,6 +10,8 @@
 - stb
 - minizip
 - assimp
+- ImGui
+- nlohmann/json
 
 # Install
 Add **compile_commands.json** file with command `xmake project -k compile_commands`
@@ -99,6 +101,21 @@ The player is also a entity that have the compoents of playerComponent and Trans
 
 ---
 
+# Week 6 
+**Tag Version:** `Week6/LevelEditor`
+
+This week I have implemented a more customizable level editor with the help of ImGui. I have also refactored the scene file to be in JSON formatting, and thus added the library **nlohmann/json* for JSON parsing.
+
+What has changed is that I have implemented Inspector, Hierarchy, console, and scene window, where every diffrent window is doing their own thing. 
+
+- Inspector displays the selected entities component and makes it so we can edit them.
+- Hierarchy displays all entities, and we can select one entity to inspect
+- console displays the debug output that we are logging with the logger 
+- scene displays the renderer scene that we are seeing the world in. 
+
+How we are rendering the scene is in a framebuffer texture, that we bind and unbind between the render calls, and then using the texture to display an image in the ImGui Scene window. 
+
+<video src="media/Week6Editor.mp4" controls muted width="100%"></video>
 
 
 
