@@ -10,6 +10,7 @@ namespace LumiCore::InputSystem
   {
     Cleanup();
   }
+
   InputSystem& InputSystem::Initialize(GLFWwindow* window)
   {
     m_window = window;
@@ -27,7 +28,7 @@ namespace LumiCore::InputSystem
   {
     // Do not call this if we are holding the key, as we are processing it in our update
     // Or if the user is focused on a ImGuiWindow
-    if (action == GLFW_REPEAT || ImGui::GetIO().WantCaptureKeyboard) return;
+    if (action == GLFW_REPEAT || !allowInputs) return;
 
     InputSystem* instance = static_cast<InputSystem*>(glfwGetWindowUserPointer(window));
     if (instance) instance->ProcessInput(key, scancode, action, mods);

@@ -200,7 +200,7 @@ namespace LumiCore::Utility
     {
       const std::filesystem::path file = entry.path();
 
-      if (extentions.empty() || IsValidFile(file, extentions)) files.emplace_back(file);
+      if (extentions.empty() || IsValidFile(file.string(), extentions)) files.emplace_back(file.string());
     }
     return files;
   }

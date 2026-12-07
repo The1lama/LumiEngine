@@ -48,8 +48,11 @@ namespace LumiCore::InputSystem
   public:
     InputSystem& Initialize(GLFWwindow* window);
 
+    inline static bool allowInputs{true};
+
     InputSystem() = default;
     ~InputSystem();
+
 
     /**
      * This functions should only run after the glfwPollEvents() function, so that after we have

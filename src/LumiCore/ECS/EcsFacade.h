@@ -5,6 +5,7 @@
 #include "ECSTypes.h"
 #include "Entity.h"
 #include "System.h"
+#include <stdio.h>
 
 #include <memory>
 
@@ -152,5 +153,4 @@ namespace LumiCore::ECS
 #pragma endregion // System
 
 } // namespace LumiCore::ECS
-
 

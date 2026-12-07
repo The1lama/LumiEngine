@@ -13,7 +13,7 @@ namespace LumiCore::ECS
     // Preallocate the memory addres
     for (Entity i = MaxEntities; i > 0; --i)
     {
-      m_freeEntities.push(i - 1);
+      m_freeEntities.push(i );
     }
   }
 

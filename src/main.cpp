@@ -1,10 +1,8 @@
-#include "LumiCore/Render/FrameBuffer.h"
-#include "imgui.h"
-#include <optional>
 #define STB_IMAGE_IMPLEMENTATION
 
-#include "LumiCore/ECS/Systems/ImGuiSystem.h"
 #include "LumiCore/Editor/EditorWindows.h"
+#include "LumiCore/Render/FrameBuffer.h"
+#include "imgui.h"
 
 #include "LumiCore/Camera.h"
 #include "LumiCore/ComponentTypes.h"
@@ -27,8 +25,6 @@
 #include <GLFW/glfw3.h>
 #include <format>
 #include <glad/glad.h>
-#include <glm/vec2.hpp>
-#include <glm/vec3.hpp>
 #include <memory>
 #include <string>
 #include <vector>
@@ -251,41 +247,45 @@ namespace Pipeline
     int panelWidth = (int)viewportPanelSize.x;
     int panelHeight = (int)viewportPanelSize.y;
 
-    if (frameBuffer.GetWidth() != panelWidth || frameBuffer.GetHeight() != panelHeight)
+    if (hasValidViewport)
     {
-      frameBuffer.Resize(panelWidth, panelHeight);
+
+      if (frameBuffer.GetWidth() != panelWidth || frameBuffer.GetHeight() != panelHeight)
+      {
+        frameBuffer.Resize(panelWidth, panelHeight);
+      }
+
+      shader.Use();
+      // Bind Frame buffer
+      frameBuffer.Bind();
+      for (int i = 0; i < activePlayers; ++i)
+      {
+        PlayerStuff::Player* player = players[i].get();
+
+        // Maybe change view port, then we also need to change the aspect ratio
+        player->Camera.SetAspectRatio(UpdateViewPort(panelWidth, panelHeight, i, activePlayers));
+
+        shader.SetMatrix4("u_View", player->Camera.GetViewMatrix());
+        shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
+
+        renderSystem->Render(shader, resources);
+      }
+      // UnBind Frame buffer
+      frameBuffer.UnBind();
+
+      // Draw ImGui window for Scene
+
+      ImGui::Begin("Scene");
+
+      unsigned int textureId = frameBuffer.GetColorTexture();
+
+      LumiCore::InputSystem::InputSystem::allowInputs = ImGui::IsWindowFocused();
+
+      ImGui::Image(reinterpret_cast<void*>(textureId), ImVec2(viewportPanelSize.x, viewportPanelSize.y), ImVec2(0, 1),
+                   ImVec2(1.0f, 0.0f));
+
+      ImGui::End();
     }
-
-    shader.Use();
-    // Bind Frame buffer
-    frameBuffer.Bind();
-    for (int i = 0; i < activePlayers; ++i)
-    {
-      PlayerStuff::Player* player = players[i].get();
-
-      // Maybe change view port, then we also need to change the aspect ratio
-      player->Camera.SetAspectRatio(UpdateViewPort(panelWidth, panelHeight, i, activePlayers));
-
-      shader.SetMatrix4("u_View", player->Camera.GetViewMatrix());
-      shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
-
-      renderSystem->Render(shader, resources);
-    }
-    // UnBind Frame buffer
-    frameBuffer.UnBind();
-
-    // Draw ImGui window for Scene
-    ImGui::Begin("Scene");
-    //
-    // change the aspect ratio of the camera from the size we got from viewportPanelSize;
-
-    unsigned int textureId = frameBuffer.GetColorTexture();
-
-    ImGui::Image(reinterpret_cast<void*>(textureId), ImVec2(viewportPanelSize.x, viewportPanelSize.y), ImVec2(0, 1),
-                 ImVec2(1.0f, 0.0f));
-
-    ImGui::End();
-
     glDisable(GL_SCISSOR_TEST);
   };
 

@@ -196,23 +196,23 @@ namespace LumiCore::ECS
   template <typename T>
   inline std::shared_ptr<ComponentArray<T>> ComponentManager::GetComponentArray()
   {
-    const char* typeName = typeid(T).name();
-    auto it = m_componentArrays.find(typeid(T).name());
+    const std::string readableName = CleanTypeName(typeid(T).name());
+    auto it = m_componentArrays.find(readableName);
     assert(it != m_componentArrays.end() && "Component type not registered.");
     assert(it->second != nullptr && "ComponentArray pointer is null.");
-    return std::static_pointer_cast<ComponentArray<T>>(m_componentArrays[typeName]);
+    return std::static_pointer_cast<ComponentArray<T>>(m_componentArrays[readableName]);
   }
 
   template <typename T>
   inline void ComponentManager::RegisterComponent()
   {
-    const char* typeName = typeid(T).name();
+    const std::string readableName = CleanTypeName(typeid(T).name());
 
     // This will only add insert new components. I.e. if the component already exist
     // then it will ignore this add.
-    const bool componentTypeSuccess = m_componentTypes.insert({typeName, m_nextComponentType}).second;
+    const bool componentTypeSuccess = m_componentTypes.insert({readableName, m_nextComponentType}).second;
     const bool componentArraySuccsess =
-        m_componentArrays.insert({typeName, std::make_shared<ComponentArray<T>>()}).second;
+        m_componentArrays.insert({readableName, std::make_shared<ComponentArray<T>>()}).second;
 
     // Only increment to next component type if we successfully added in a new component type
     if (componentTypeSuccess && componentArraySuccsess)
@@ -220,7 +220,6 @@ namespace LumiCore::ECS
       const ComponentType assignedType = m_nextComponentType;
       ++m_nextComponentType;
 
-      std::string readableName = CleanTypeName(typeName);
       m_componentToTypeMap[readableName] = [assignedType](ComponentManager& manager, Entity entity) -> ComponentType
       {
         manager.AddComponent(entity, T{});
@@ -228,7 +227,7 @@ namespace LumiCore::ECS
       };
     }
 
-    LOG_DEBUG("Add component: {} and was successfull {}", typeName, componentArraySuccsess && componentTypeSuccess);
+    LOG_DEBUG("Add component: {} and was successfull {}", readableName, componentArraySuccsess && componentTypeSuccess);
   }
 
   template <typename T>
@@ -250,14 +249,13 @@ namespace LumiCore::ECS
   template <typename T>
   inline ComponentType ComponentManager::GetComponentType()
   {
-    const char* typeName = typeid(T).name();
+    const std::string readableName = CleanTypeName(typeid(T).name());
 
-    auto it = m_componentTypes.find(typeName);
+    auto it = m_componentTypes.find(readableName);
     assert(it != m_componentTypes.end() && "Component not registered before use.");
 
     return it->second;
   }
-
 
   template <typename T>
   inline void ComponentManager::RemoveComponent(Entity entity)

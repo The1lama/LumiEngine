@@ -190,6 +190,12 @@ namespace Editor
 
     ImGui::Begin("Hierarchy", &m_showHierarchy);
     m_hierarchySystem->ListAllPlacedEntities(m_selectedEntity);
+    
+    ImGui::Dummy(ImGui::GetContentRegionAvail());
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
+    {
+      m_selectedEntity = 0;
+    }
     ImGui::End();
   }
 
@@ -283,6 +289,12 @@ namespace Editor
       ImGui::EndDisabled();
     }
 
+    // makes the dead space under the imgui "widgets" clickable, to beable to do stuff
+    ImGui::Dummy(ImGui::GetContentRegionAvail());
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
+    {
+      int foo = 0;
+    }
     ImGui::End();
     //
   }
