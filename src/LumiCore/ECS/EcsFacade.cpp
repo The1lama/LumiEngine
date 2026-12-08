@@ -10,7 +10,9 @@ namespace LumiCore::ECS
 {
   ECSFacade::ECSFacade()
   {
-    Initialize();
+    m_entityManager = std::make_unique<EntityManager>();
+    m_componentManager = std::make_unique<ComponentManager>();
+    m_systemsManager = std::make_unique<SystemsManager>();
   };
 
   ECSFacade::~ECSFacade() = default;
@@ -26,9 +28,11 @@ namespace LumiCore::ECS
 
   void ECSFacade::Initialize()
   {
-    m_entityManager = std::make_unique<EntityManager>();
-    m_componentManager = std::make_unique<ComponentManager>();
-    m_systemsManager = std::make_unique<SystemsManager>();
+    // Auto register all systems signatures
+    for (const auto& sysSig : GetAutoRegisterSystemSignatures())
+    {
+      sysSig(*this);
+    }
   }
 
   Entity ECSFacade::CreateEntity()

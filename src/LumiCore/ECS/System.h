@@ -1,9 +1,12 @@
 #pragma once
 
+#include "../Utility/Utility.h"
 #include "ECSTypes.h"
 
+#include <cassert>
 #include <memory>
 #include <set>
+#include <string>
 #include <unordered_map>
 
 namespace LumiCore::ECS
@@ -17,12 +20,15 @@ namespace LumiCore::ECS
   class SystemsManager
   {
   private:
-    std::unordered_map<const char*, Signature> m_signatures;
-    std::unordered_map<const char*, std::shared_ptr<BaseSystem>> m_systems;
+    std::unordered_map<std::string, Signature> m_signatures;
+    std::unordered_map<std::string, std::shared_ptr<BaseSystem>> m_systems;
 
   public:
     template <typename T>
-    std::shared_ptr<T> RegisterSystem();
+    bool RegisterSystem();
+
+    template <typename T>
+    std::shared_ptr<T> GetSystem();
 
     template <typename T>
     void SetSignature(Signature signature);
@@ -33,19 +39,25 @@ namespace LumiCore::ECS
   };
 
   template <typename T>
-  inline std::shared_ptr<T> SystemsManager::RegisterSystem()
+  inline std::shared_ptr<T> SystemsManager::GetSystem()
   {
-    const char* typeName = typeid(T).name();
-
-    auto system = std::make_shared<T>();
-    m_systems.emplace(typeName, system);
-    return system;
+    std::string cleanName = Utility::CleanTypeName(typeid(T).name());
+    auto it = m_systems.find(cleanName);
+    assert(it != m_systems.end() && "System is not implemented");
+    return std::static_pointer_cast<T>(it->second);
   }
+
+  template <typename T>
+  inline bool SystemsManager::RegisterSystem()
+  {
+    m_systems.emplace(Utility::CleanTypeName(typeid(T).name()), std::make_shared<T>());
+    return true;
+  }
+
   template <typename T>
   inline void SystemsManager::SetSignature(Signature signature)
   {
-    const char* typeName = typeid(T).name();
-    m_signatures[typeName] = signature;
+    m_signatures[Utility::CleanTypeName(typeid(T).name())] = signature;
   }
 
 

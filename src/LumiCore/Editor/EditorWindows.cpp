@@ -44,7 +44,8 @@ namespace Editor
     m_sceneManagerCache = sceneManager;
 
     auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
-    m_hierarchySystem = ecs->RegisterSystem<LumiCore::ECS::Systems::ImGuiSystem>();
+    ecs->RegisterSystem<LumiCore::ECS::Systems::ImGuiSystem>();
+    m_hierarchySystem = ecs->GetSystem<LumiCore::ECS::Systems::ImGuiSystem>();
 
     LumiCore::ECS::Signature imguiSignature;
     imguiSignature.set(ecs->GetComponentType<LumiCore::Transform>());

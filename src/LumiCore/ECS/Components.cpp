@@ -2,49 +2,10 @@
 
 #include "../ComponentTypes.h"
 #include <cassert>
-#include <regex>
 
 
 namespace LumiCore::ECS
 {
-
-  std::string ComponentManager::CleanTypeName(const char* rawName)
-  {
-    std::string name(rawName);
-    // remove struct/ class prefixes from MSVC
-
-#ifdef _MSC_VER
-    if (auto spacePos = name.find_last_of(' '); spacePos != std::string::npos)
-    {
-      name = name.substr(spacePos + 1);
-    }
-    // remove namespaces from name
-    if (auto spacePos = name.find_last_of("::"); spacePos != std::string::npos)
-    {
-      name = name.substr(spacePos + 1);
-    }
-#else
-    // Clean up code for clang/gcc
-    if (!name.empty() && name.front() == 'N' && name.back() == 'E')
-    {
-      name = name.substr(1, name.size() - 2);
-    }
-    std::regex numPrefixReg("[0-9]+");
-    std::sregex_token_iterator iter(name.begin(), name.end(), numPrefixReg, -1);
-    std::sregex_token_iterator end;
-
-    std::string cleanName;
-    for (; iter != end; ++iter)
-    {
-      if (iter->length() > 0)
-      {
-        cleanName = iter->str();
-      }
-    }
-#endif
-
-    return cleanName.empty() ? name : cleanName;
-  }
 
   std::unordered_map<std::string, std::shared_ptr<IComponentArray>>
   ComponentManager::GetAllEntitiesComponents(const Entity entity, const Signature signature)

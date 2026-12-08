@@ -1,4 +1,3 @@
-#include <iostream>
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Editor/EditorWindows.h"
@@ -7,7 +6,6 @@
 
 #include "LumiCore/Camera.h"
 #include "LumiCore/ComponentTypes.h"
-#include "LumiCore/ECS/ECSTypes.h"
 #include "LumiCore/ECS/EcsFacade.h"
 #include "LumiCore/ECS/Systems/PlayerSystem.h"
 #include "LumiCore/ECS/Systems/RenderSystem.h"
@@ -306,6 +304,12 @@ int main()
   LOG_INFO("OpenGL: {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
   LOG_INFO("Renderer: {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 
+  // Initialize ECS and register components that we can use
+  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
+  ecs->Initialize();
+
+  auto renderSystem = ecs->GetSystem<LumiCore::ECS::Systems::RenderSystem>();
+  auto playerSystem = ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>();
   // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
   // ignored. Such as Backspace, CTRL
   //
@@ -340,21 +344,6 @@ int main()
 
   LumiCore::Render::FrameBufferObject viewPortFrameBuffer;
   viewPortFrameBuffer.Initialie();
-
-  // Initialize ECS and register components that we can use
-  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
-
-  auto renderSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::RenderSystem>();
-  LumiCore::ECS::Signature renderSignature;
-  renderSignature.set(ecs->GetComponentType<LumiCore::Transform>());
-  renderSignature.set(ecs->GetComponentType<LumiCore::ModelComponent>());
-  ecs->SetSystemSignature<LumiCore::ECS::Systems::RenderSystem>(renderSignature);
-
-  auto playerSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::PlayerSystem>();
-  LumiCore::ECS::Signature playerSignature;
-  playerSignature.set(ecs->GetComponentType<LumiCore::Transform>());
-  playerSignature.set(ecs->GetComponentType<LumiCore::PlayerComponent>());
-  ecs->SetSystemSignature<LumiCore::ECS::Systems::PlayerSystem>(playerSignature);
 
   ///////////////
 

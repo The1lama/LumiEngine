@@ -2,6 +2,7 @@
 
 #include "ECSTypes.h"
 
+#include "../Utility/Utility.h"
 #include "../logger/Logger.h"
 #include <array>
 #include <cassert>
@@ -178,9 +179,6 @@ namespace LumiCore::ECS
     // We input the ComponentManager reference because if we where to move the component manager, all the functions
     // would then be left dangling. This way the functions will move with the component manager.
     std::unordered_map<std::string, ComponentInfo> m_componentToTypeMap;
-    //
-    // Helper for removing unnecessary prefixes from component type
-    static std::string CleanTypeName(const char* rawName);
 
     // this starts at 0
     ComponentType m_nextComponentType{0};
@@ -248,7 +246,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline std::shared_ptr<ComponentArray<T>> ComponentManager::GetComponentArray()
   {
-    const std::string readableName = CleanTypeName(typeid(T).name());
+    const std::string readableName = Utility::CleanTypeName(typeid(T).name());
     auto it = m_componentArrays.find(readableName);
     assert(it != m_componentArrays.end() && "Component type not registered.");
     assert(it->second != nullptr && "ComponentArray pointer is null.");
@@ -258,7 +256,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline void ComponentManager::RegisterComponent()
   {
-    const std::string readableName = CleanTypeName(typeid(T).name());
+    const std::string readableName = Utility::CleanTypeName(typeid(T).name());
 
     // This will only add insert new components. I.e. if the component already exist
     // then it will ignore this add.
@@ -291,22 +289,8 @@ namespace LumiCore::ECS
         return assignedType;
       };
 
-      /*
-      info.Remove = [](ComponentManager& manager, Entity entity) { manager.RemoveComponent<T>(entity); };
-      info.Has = [](ComponentManager& manager, Entity entity) -> bool
-      { return manager.GetComponentArray<T>()->HasEntity(entity); };
-*/
-
       m_componentToTypeMap[readableName] = std::move(info);
-
-      // m_componentToTypeMap[readableName] = [assignedType](ComponentManager& manager, Entity entity) -> ComponentType
-      //{
-      //   manager.AddComponent(entity, T{});
-      //   return assignedType;
-      // };
     }
-
-    LOG_DEBUG("Add component: {} and was successfull {}", readableName, componentArraySuccsess && componentTypeSuccess);
   }
 
   template <typename T>
@@ -325,7 +309,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline ComponentType ComponentManager::GetComponentType()
   {
-    const std::string readableName = CleanTypeName(typeid(T).name());
+    const std::string readableName = Utility::CleanTypeName(typeid(T).name());
 
     auto it = m_componentTypes.find(readableName);
     assert(it != m_componentTypes.end() && "Component not registered before use.");

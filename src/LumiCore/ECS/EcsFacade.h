@@ -5,13 +5,11 @@
 #include "ECSTypes.h"
 #include "Entity.h"
 #include "System.h"
-#include <functional>
-#include <queue>
-#include <stdio.h>
 
 #include "nlohmann/json_fwd.hpp"
 
 #include <memory>
+#include <vector>
 
 namespace LumiCore::ECS
 {
@@ -26,9 +24,22 @@ namespace LumiCore::ECS
     std::unique_ptr<ComponentManager> m_componentManager;
     std::unique_ptr<SystemsManager> m_systemsManager;
 
+
+    using AutoRegisterFn = std::function<void(ECSFacade&)>;
+
+    static std::vector<AutoRegisterFn>& GetAutoRegisterSystemSignatures()
+    {
+      static std::vector<AutoRegisterFn> map;
+      return map;
+    }
+
+
   public:
     ECSFacade();
     ~ECSFacade();
+
+    template <typename T, typename... ComponentTypes>
+    bool AutoRegisterSystemSignature();
 
     /**
      * This function is run on construction of the class
@@ -90,11 +101,33 @@ namespace LumiCore::ECS
 
     // Systems
     template <typename T>
-    std::shared_ptr<T> RegisterSystem();
+    bool RegisterSystem();
+
+    template <typename T>
+    std::shared_ptr<T> GetSystem();
 
     template <typename T>
     void SetSystemSignature(Signature signature);
   };
+
+  template <typename T, typename... ComponentTypes>
+  inline bool ECSFacade::AutoRegisterSystemSignature()
+  {
+    GetAutoRegisterSystemSignatures().emplace_back(
+        [](ECSFacade& ecs)
+        {
+          Signature signature;
+          (signature.set(ecs.GetComponentType<ComponentTypes>()), ...);
+          ecs.SetSystemSignature<T>(signature);
+        });
+    return true;
+  }
+
+  template <typename T>
+  inline std::shared_ptr<T> ECSFacade::GetSystem()
+  {
+    return m_systemsManager->GetSystem<T>();
+  }
 
   //// FUNCTIONS ////
 
@@ -154,7 +187,7 @@ namespace LumiCore::ECS
 #pragma region System
 
   template <typename T>
-  inline std::shared_ptr<T> ECSFacade::RegisterSystem()
+  inline bool ECSFacade::RegisterSystem()
   {
     return m_systemsManager->RegisterSystem<T>();
   }
@@ -174,8 +207,18 @@ namespace LumiCore::ECS
 
 } // namespace LumiCore::ECS
 
-#define LUMI_REGISTER_COMPONENT(ComponentType)                                                                         \
-  inline static bool _auto_reg_##ComponentType =                                                                       \
-      LumiCore::ECS::ECSFacade::GetInstance()->RegisterComponent<ComponentType>();
+#define LUMI_CONCAT_IMPL(a, b) a##b
+#define LUMI_CONCAT(a, b) LUMI_CONCAT_IMPL(a, b)
 
+#define LUMI_REGISTER_COMPONENT(ComponentType)                                                                         \
+  inline static bool LUMI_CONCAT(_auto_reg_sig_##ComponentType_, __LINE__) =                                           \
+      LumiCore::ECS::ECSFacade::GetInstance() -> RegisterComponent<ComponentType>()
+
+#define LUMI_REGISTER_SYSTEM(SystemType)                                                                               \
+  inline static bool LUMI_CONCAT(_auto_reg_system##SystemType_, __LINE__) =                                            \
+      LumiCore::ECS::ECSFacade::GetInstance() -> RegisterSystem<SystemType>()
+
+#define LUMI_REGISTER_SYSTEM_SIGNATURE(SystemType, ...)                                                                \
+  inline static bool LUMI_CONCAT(_auto_reg_sig_##SystemType_, __LINE__) =                                              \
+      LumiCore::ECS::ECSFacade::GetInstance() -> AutoRegisterSystemSignature<SystemType, __VA_ARGS__>()
 
