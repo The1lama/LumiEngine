@@ -132,15 +132,6 @@ namespace LumiCore::Utility::Scene
     return true;
   }
 
-  nlohmann::json SceneSerializer::TransformToJson(const ::LumiCore::Transform& transfrom)
-  {
-    return json{
-        {"position", {transfrom.Position.x, transfrom.Position.y, transfrom.Position.z}},
-        {"rotation", {transfrom.Rotation.x, transfrom.Rotation.y, transfrom.Rotation.z}},
-        {"scale", {transfrom.Scale.x, transfrom.Scale.y, transfrom.Scale.z}},
-    };
-  }
-
   nlohmann::json SceneSerializer::SceneToJson(const ::LumiCore::Scene::Scene& scene)
   {
     ECS::ECSFacade* ecs = ECS::ECSFacade::GetInstance();
@@ -148,7 +139,7 @@ namespace LumiCore::Utility::Scene
     json spawnPoints = json::array();
     for (const auto& transform : scene.SpawnPoints)
     {
-      spawnPoints.push_back(TransformToJson(transform));
+      spawnPoints.push_back(transform.SerializeComponent());
     }
 
     json entities = json::array();
@@ -157,26 +148,30 @@ namespace LumiCore::Utility::Scene
       // we don't want to save the players entity
       if (ecs->EntityHasComponent<PlayerComponent>(entity)) continue;
 
-      Transform transform = ecs->GetComponent<Transform>(entity);
-      ModelComponent model = ecs->GetComponent<ModelComponent>(entity);
+      json entityObj = json::object();
+      json components = json::object();
 
+      // TODO: Loop through every component that the player has add add it to this array
+      // for loop of each component
+      // NOTE: The name of the component should be the key for the values, make is somehow work
+      {
+        auto comp = ecs->GetComponent<Transform>(entity);
+        components["Transform"] = comp.SerializeComponent();
+      }
+      {
+        auto comp = ecs->GetComponent<ModelComponent>(entity);
+        components["ModelComponent"] = comp.SerializeComponent();
+      }
 
-      const bool hasTexturePath = (!model.TexturePath.empty() && !(model.TexturePath == "---"));
-
-      entities.push_back(json{
-          {"entity_name", transform.Name},
-          {"model_path", model.ModelPath},
-          {"texture_path", hasTexturePath ? json(model.TexturePath) : json(nullptr)},
-          {"position", {transform.Position.x, transform.Position.y, transform.Position.z}},
-          {"rotation", {transform.Rotation.x, transform.Rotation.y, transform.Rotation.z}},
-          {"scale", {transform.Scale.x, transform.Scale.y, transform.Scale.z}},
-      });
+      entityObj["components"] = components;
+      entities.push_back(entityObj);
     }
 
     return json{
+        {"version", 2},
         {"scene_name", scene.SceneName},
         {"spawn_transforms", spawnPoints},
-        {"goal_transform", TransformToJson(scene.GoalPosition)},
+        {"goal_transform", scene.GoalPosition.SerializeComponent()},
         {"entities", entities},
     };
   }
@@ -199,96 +194,143 @@ namespace LumiCore::Utility::Scene
     m_scene.FilePath = newScene;
     LOG_INFO("Scene loading {} ", m_scene.SceneName);
 
-    //// save spawn points ////
-    for (const auto& spawnPoint : data["spawn_transforms"])
-    {
-      Transform transform;
-      if (spawnPoint.contains("position") && spawnPoint["position"].is_array())
-      {
-        transform.Position = ParseJsonVec3(spawnPoint["position"], "spawnPoint.Position");
-      }
-      if (spawnPoint.contains("rotation") && spawnPoint["rotation"].is_array())
-      {
-        transform.Rotation = ParseJsonVec3(spawnPoint["rotation"], "spawnPoint.Rotation");
-      }
-      m_scene.SpawnPoints.emplace_back(transform);
-    }
-    if (m_scene.SpawnPoints.empty())
-    {
-      LOG_CRITICAL("No spawn points found. Has created a default spawn point");
+    const int version = data["version"].get<int>();
 
-      Transform transform;
-      transform.Name = "Spawn point 1";
-      m_scene.SpawnPoints.emplace_back(transform);
-    }
-
-    //// Save goal position ////
+    if (version == 1)
     {
-      if (data.contains("goal_position") && data["goal_position"].is_array())
+      //// save spawn points ////
+      for (const auto& spawnPoint : data["spawn_transforms"])
       {
-        const auto& tra = data["goal_position"];
         Transform transform;
-        if (tra.contains("position") && tra["position"].is_array())
+        if (spawnPoint.contains("position") && spawnPoint["position"].is_array())
         {
-          transform.Position = ParseJsonVec3(tra["position"], "spawnPoint.Position");
+          transform.Position = ParseJsonVec3(spawnPoint["position"], "spawnPoint.Position");
         }
-        if (tra.contains("rotation") && tra["rotation"].is_array())
+        if (spawnPoint.contains("rotation") && spawnPoint["rotation"].is_array())
         {
-          transform.Rotation = ParseJsonVec3(tra["rotation"], "spawnPoint.Rotation");
+          transform.Rotation = ParseJsonVec3(spawnPoint["rotation"], "spawnPoint.Rotation");
         }
-        m_scene.GoalPosition = transform;
+        m_scene.SpawnPoints.emplace_back(transform);
       }
-      else LOG_CRITICAL("No Goal position found.");
+      if (m_scene.SpawnPoints.empty())
+      {
+        LOG_CRITICAL("No spawn points found. Has created a default spawn point");
+
+        Transform transform;
+        transform.Name = "Spawn point 1";
+        m_scene.SpawnPoints.emplace_back(transform);
+      }
+
+      //// Save goal position ////
+      {
+        if (data.contains("goal_position") && data["goal_position"].is_array())
+        {
+          const auto& tra = data["goal_position"];
+          Transform transform;
+          if (tra.contains("position") && tra["position"].is_array())
+          {
+            transform.Position = ParseJsonVec3(tra["position"], "spawnPoint.Position");
+          }
+          if (tra.contains("rotation") && tra["rotation"].is_array())
+          {
+            transform.Rotation = ParseJsonVec3(tra["rotation"], "spawnPoint.Rotation");
+          }
+          m_scene.GoalPosition = transform;
+        }
+        else LOG_CRITICAL("No Goal position found.");
+      }
+
+      //// Create Entities ////
+
+      for (const auto& entityData : data["entities"])
+      {
+        // entity name
+        auto entity = ecsFacade->CreateEntity();
+
+        Transform transform;
+
+        // Get entity name
+        transform.Name = entityData["entity_name"];
+
+        // entity model
+        // entity override texture
+        std::string overrideTexture = "---";
+        if (entityData.contains("texture_path") && !entityData["texture_path"].is_null())
+          overrideTexture = entityData["texture_path"].get<std::string>();
+
+        ecsFacade->AddComponent(entity, ModelComponent{entityData.value("model_path", ""), overrideTexture});
+
+        // Add transforms to entity
+        if (entityData.contains("position") && entityData["position"].is_array())
+        {
+          transform.Position = ParseJsonVec3(entityData["position"], "entity.Position");
+        }
+        if (entityData.contains("rotation") && entityData["rotation"].is_array())
+        {
+          transform.Rotation = ParseJsonVec3(entityData["rotation"], "entity.Rotation");
+        }
+        if (entityData.contains("scale") && entityData["scale"].is_array())
+        {
+          transform.Scale = ParseJsonVec3(entityData["scale"], "entity.Scale");
+        }
+        ecsFacade->AddComponent(entity, transform);
+      } // for loop
     }
-
-    //// Create Entities ////
-
-    for (const auto& entityData : data["entities"])
+    else if (version == 2)
     {
-      // entity name
-      auto entity = ecsFacade->CreateEntity();
+      m_scene.SceneName = data.value("scene_name", "");
+      m_scene.FilePath = newScene;
+      LOG_INFO("Scene loading {} ", m_scene.SceneName);
 
-      Transform transform;
-
-      // Get entity name
-      transform.Name = entityData["entity_name"];
-
-      // entity model
-      // entity override texture
-      std::string overrideTexture = "---";
-      if (entityData.contains("texture_path") && !entityData["texture_path"].is_null())
-        overrideTexture = entityData["texture_path"].get<std::string>();
-
-      ecsFacade->AddComponent(entity, ModelComponent{entityData.value("model_path", ""), overrideTexture});
-
-      // Add transforms to entity
-      if (entityData.contains("position") && entityData["position"].is_array())
+      //// save spawn points ////
+      for (const auto& spawnPoint : data["spawn_transforms"])
       {
-        transform.Position = ParseJsonVec3(entityData["position"], "entity.Position");
+        m_scene.SpawnPoints.emplace_back(Transform(spawnPoint));
       }
-      if (entityData.contains("rotation") && entityData["rotation"].is_array())
+      if (m_scene.SpawnPoints.empty())
       {
-        transform.Rotation = ParseJsonVec3(entityData["rotation"], "entity.Rotation");
-      }
-      if (entityData.contains("scale") && entityData["scale"].is_array())
-      {
-        transform.Scale = ParseJsonVec3(entityData["scale"], "entity.Scale");
-      }
-      ecsFacade->AddComponent(entity, transform);
-    } // for loop
+        LOG_CRITICAL("No spawn points found. Has created a default spawn point");
 
+        Transform transform;
+        transform.Name = "Spawn point 1";
+        m_scene.SpawnPoints.emplace_back(transform);
+      }
+
+      //// Save goal position ////
+      {
+        if (data.contains("goal_position") && data["goal_position"].is_array())
+        {
+          const auto& tra = data["goal_position"];
+          m_scene.GoalPosition = Transform(tra);
+        }
+        else LOG_CRITICAL("No Goal position found.");
+      }
+
+      //// Create Entities ////
+
+      for (const auto& entityData : data["entities"])
+      {
+        if (!entityData.contains("components") || !entityData["components"].is_object()) continue;
+
+        // entity name
+        auto entity = ecsFacade->CreateEntity();
+
+        // TODO: loop through every compoent in entities list
+        const auto& components = entityData["components"];
+        if (components.contains("Transform") && components["Transform"].is_object())
+        {
+          Transform transform(components["Transform"]);
+          ecsFacade->AddComponent(entity, transform);
+        }
+        // entity model
+        if (components.contains("ModelComponent") && components["Transform"].is_object())
+        {
+          ModelComponent model(components["ModelComponent"]);
+          ecsFacade->AddComponent(entity, model);
+        }
+
+      } // for loop
+    }
     return true;
-  }
-
-  glm::vec3 SceneSerializer::ParseJsonVec3(const nlohmann::json& array, const std::string& typeName,
-                                           glm::vec3 fallbackValue /* = {0.0, 0.0, 0.0} */)
-  {
-    if (array.size() < 3)
-    {
-      LOG_WARNING("When tying to parse {}, the array size was less than 3. Returning fallback value.", typeName);
-      return fallbackValue;
-    }
-
-    return glm::vec3(array.at(0).get<float>(), array.at(1).get<float>(), array.at(2).get<float>());
   }
 } // namespace LumiCore::Utility::Scene

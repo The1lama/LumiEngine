@@ -1,3 +1,4 @@
+#include <iostream>
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Editor/EditorWindows.h"
@@ -291,7 +292,49 @@ namespace Pipeline
 
 } // namespace Pipeline
 
-void StartImGUIFrame(bool& showAnotherWindow, LumiCore::Scene::SceneManager& sceneManager, ImGuiIO& io);
+struct ApplicationLifeTime
+{
+  ApplicationLifeTime()
+  {
+    std::cout << "This has been run BEFORE main\n";
+  };
+
+  bool RunBeforeMain(const std::string& text)
+  {
+    std::cout << "This is also run before main with text " << text << '\n';
+    return true;
+  };
+
+  ~ApplicationLifeTime()
+  {
+    std::cout << "This has been run AFTER main\n";
+  };
+};
+
+// This needs to be in two macros as when we combine the to arguments with ##
+// with the Second argument __LINE__ would not have been processed so the argument
+// name would have been _before_main___LINE__ instead of _before_main_34.
+//
+// Can change to C++26 as they have implemented `_` for variable names, that can be used
+// multiple times inside the same scope
+//
+// We have to do this also because we need to have different variable names for the macro
+// that we want to run before main
+#define PreCombinde(a, b) a##b
+#define Combined(a, b) PreCombinde(a, b)
+
+static ApplicationLifeTime appLife;
+
+#define BeforMainLambda(message)                                                                                       \
+  static const bool Combined(_before_main_, __LINE__) = []() { return appLife.RunBeforeMain(message); }()
+
+#define BeforMain(message) static const bool Combined(_before_main_, __LINE__) = appLife.RunBeforeMain(message);
+
+BeforMainLambda("Message lambda");
+BeforMainLambda("Two Message lambda");
+
+BeforMain("Message standrard");
+BeforMain("Two Message standar");
 
 int main()
 {
@@ -315,20 +358,18 @@ int main()
 
   Editor::Window imGuiWindows(window);
 
-  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
-  ecs->Initialize();
+  LumiCore::Scene::SceneManager sceneManager;
 
-  LumiCore::Scene::SceneManager SceneManager;
-  SceneManager.Initialize();
+  imGuiWindows.Initialize(&sceneManager);
+
+  sceneManager.Initialize();
   {
-    const std::vector<std::string> allscenes = SceneManager.GetAllScenes();
+    const std::vector<std::string> allscenes = sceneManager.GetAllScenes();
     std::string level = std::string("cats.lscene"); // main.lscene // guy.lscene // cats.lscene
-    SceneManager.SwitchScene(level);
+    sceneManager.SwitchScene(level);
   }
-  SceneManager.CreateNewPlayer();
+  sceneManager.CreateNewPlayer();
   //  SceneManager.CreateNewPlayer();
-
-  imGuiWindows.Initialize(&SceneManager);
 
   LumiCore::Resources::AssetManagers resources;
 
@@ -345,6 +386,8 @@ int main()
   viewPortFrameBuffer.Initialie();
 
   // Initialize ECS and register components that we can use
+  auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
+
   auto renderSystem = ecs->RegisterSystem<LumiCore::ECS::Systems::RenderSystem>();
   LumiCore::ECS::Signature renderSignature;
   renderSignature.set(ecs->GetComponentType<LumiCore::Transform>());
@@ -377,15 +420,15 @@ int main()
     //// Handle Logic ////
     //////////////////////
 
-    playerSystem->UpdateIntent(SceneManager.GetAllPlayers());
+    playerSystem->UpdateIntent(sceneManager.GetAllPlayers());
 
     //////////////////////////
     //// Handle Rendering ////
     //////////////////////////
 
     /* Render here */
-    Pipeline::RenderPlay(window, shader, (int)SceneManager.GetAllPlayerCount(), SceneManager.GetAllPlayers(),
-                         SceneManager.GetCurrentScene(), resources, renderSystem, viewPortFrameBuffer);
+    Pipeline::RenderPlay(window, shader, (int)sceneManager.GetAllPlayerCount(), sceneManager.GetAllPlayers(),
+                         sceneManager.GetCurrentScene(), resources, renderSystem, viewPortFrameBuffer);
 
     imGuiWindows.EndDraw();
     glfwSwapBuffers(window);
@@ -400,5 +443,3 @@ int main()
   glfwTerminate();
   return 0;
 }
-
-

@@ -1,11 +1,18 @@
 #pragma once
 
+#include "ECS/EcsFacade.h"
+#include "Utility/JsonUtility.h"
 #include "Utility/Utility.h"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include "imgui.h"
 #include "imgui_stdlib.h"
+
+#include "logger/Logger.h"
+#include "nlohmann/json.hpp"
+
 #include <limits.h>
+#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <vector>
 
@@ -16,6 +23,8 @@ namespace LumiCore::Resources
 
 namespace LumiCore
 {
+  using json = nlohmann::json;
+
   class BaseComponent
   {
   protected:
@@ -26,6 +35,9 @@ namespace LumiCore
 
 
     virtual void DrawInspector() = 0;
+
+    virtual void DeSerializeJson(const json& json) = 0;
+    virtual const json SerializeComponent() const = 0;
   };
 
   class Transform : public BaseComponent
@@ -33,6 +45,10 @@ namespace LumiCore
   public:
     Transform(glm::vec3 position, glm::vec3 rotation, glm::vec3 scale, std::string name = "Default Name") :
         Position(position), Rotation(rotation), Scale(scale), Name(name) {};
+    Transform(const json& data)
+    {
+      DeSerializeJson(data);
+    };
     Transform() = default;
 
     glm::vec3 Position{0};
@@ -51,7 +67,35 @@ namespace LumiCore
       ImGui::DragFloat3("Rotation", glm::value_ptr(Rotation), sliderSpeed, 0.0f, 0.0f);
       ImGui::DragFloat3("Scale", glm::value_ptr(Scale), sliderSpeed, 0.0f, 0.0f);
     }
+
+    void DeSerializeJson(const json& data) override
+    {
+      Name = data["entity_name"];
+      if (data.contains("position") && data["position"].is_array())
+      {
+        Position = ParseJsonVec3(data["position"], "entity.Position");
+      }
+      if (data.contains("rotation") && data["rotation"].is_array())
+      {
+        Rotation = ParseJsonVec3(data["rotation"], "entity.Rotation");
+      }
+      if (data.contains("scale") && data["scale"].is_array())
+      {
+        Scale = ParseJsonVec3(data["scale"], "entity.Scale");
+      }
+    };
+
+    const json SerializeComponent() const override
+    {
+      return json{
+          {"entity_name", Name},
+          {"position", {Position.x, Position.y, Position.z}},
+          {"rotation", {Rotation.x, Rotation.y, Rotation.z}},
+          {"scale", {Scale.x, Scale.y, Scale.z}},
+      };
+    }
   };
+  LUMI_REGISTER_COMPONENT(Transform);
 
   class ModelComponent : public BaseComponent
   {
@@ -59,6 +103,7 @@ namespace LumiCore
     inline static std::vector<std::string> mValidModels;
     inline static std::vector<std::string> mValidTextures;
 
+    // This is used for the draw inspector to get all valid models
     void SetValidModelPaths()
     {
       mValidModels.clear();
@@ -68,6 +113,7 @@ namespace LumiCore
       mValidModels.insert(mValidModels.end(), files.begin(), files.end());
     };
 
+    // This is used for the draw inspector to get all valid textures
     void SetValidTexturePaths()
     {
       mValidTextures.clear();
@@ -79,15 +125,20 @@ namespace LumiCore
 
 
   public:
-    ModelComponent(std::string modelPath, std::string texturePath) : ModelPath(modelPath), TexturePath(texturePath)
-    {
-      SetValidModelPaths();
-      SetValidTexturePaths();
-    };
+    ModelComponent(std::string modelPath, std::string texturePath) : ModelPath(modelPath), TexturePath(texturePath) {};
     ModelComponent() = default;
+    ModelComponent(const json& data)
+    {
+      DeSerializeJson(data);
+    };
 
     std::string ModelPath;
     std::string TexturePath;
+
+    bool HasValidTexturePath() const
+    {
+      return !TexturePath.empty() && !(TexturePath == "---");
+    };
 
     void DrawInspector() override
     {
@@ -127,7 +178,6 @@ namespace LumiCore
         }
         ImGui::EndCombo();
       }
-      //
 
       // Texture
       if (ImGui::BeginCombo("Texture Override", TexturePath.c_str()))
@@ -164,7 +214,26 @@ namespace LumiCore
         ImGui::EndCombo();
       }
     }
-  };
+
+    void DeSerializeJson(const json& data) override
+    {
+      std::string overrideTexture = "---";
+      if (data.contains("texture_path") && !data["texture_path"].is_null())
+        overrideTexture = data["texture_path"].get<std::string>();
+
+      ModelPath = data.value("model_path", "");
+      TexturePath = overrideTexture;
+    }
+
+    const json SerializeComponent() const override
+    {
+      return json{
+          {"model_path", ModelPath},
+          {"texture_path", HasValidTexturePath() ? json(TexturePath) : json(nullptr)},
+      };
+    }
+  }; // namespace LumiCore
+  LUMI_REGISTER_COMPONENT(ModelComponent);
 
   class PlayerComponent : public BaseComponent
   {
@@ -178,7 +247,15 @@ namespace LumiCore
       ImGui::Text("Player Component");
       ImGui::Text("Player index: %i", Id);
     }
+
+    void DeSerializeJson(const json& data) override {}
+
+    const json SerializeComponent() const override
+    {
+      return json{nullptr};
+    }
   };
+  LUMI_REGISTER_COMPONENT(PlayerComponent);
 
   struct Texture
   {
@@ -195,5 +272,3 @@ namespace LumiCore
   };
 
 } // namespace LumiCore
-
-

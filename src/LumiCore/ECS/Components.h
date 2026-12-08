@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../ComponentTypes.h"
 #include "ECSTypes.h"
 
 #include "../logger/Logger.h"
@@ -233,9 +232,6 @@ namespace LumiCore::ECS
   template <typename T>
   inline void ComponentManager::AddComponent(Entity entity, T component)
   {
-    // Tries to register the component we want to add. This is so we don't need to
-    // explicitly register a component when we initialize the ecs facade.
-    RegisterComponent<T>();
     // Then we add the entity to the component
     GetComponentArray<T>()->InsertData(entity, component);
   }

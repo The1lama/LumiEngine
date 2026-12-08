@@ -5,7 +5,11 @@
 
 namespace LumiCore::ECS
 {
-  ECSFacade::ECSFacade() = default;
+  ECSFacade::ECSFacade()
+  {
+    Initialize();
+  };
+
   ECSFacade::~ECSFacade() = default;
 
   void ECSFacade::Shutdown()

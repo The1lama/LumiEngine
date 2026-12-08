@@ -35,9 +35,6 @@ namespace LumiCore::Utility::Scene
     nlohmann::json SceneToJson(const ::LumiCore::Scene::Scene& scene);
 
     bool ReadJsonFileFormat(const std::string& newScene);
-
-    glm::vec3 ParseJsonVec3(const nlohmann::json& array, const std::string& typeName,
-                            glm::vec3 fallbackValue = {0.0, 0.0, 0.0});
   };
 
 } // namespace LumiCore::Utility::Scene

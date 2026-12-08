@@ -5,6 +5,8 @@
 #include "ECSTypes.h"
 #include "Entity.h"
 #include "System.h"
+#include <functional>
+#include <queue>
 #include <stdio.h>
 
 #include <memory>
@@ -26,11 +28,19 @@ namespace LumiCore::ECS
     ECSFacade();
     ~ECSFacade();
 
+    /**
+     * This function is run on construction of the class
+     * Run only this function if we have manually run the
+     * Shutdown Function and want to create new ECS Managers.
+     */
+    void Initialize();
+
+    /**
+     * Removes the ECS Managers and they become nullptr
+     */
     void Shutdown();
 
     // Entity
-    void Initialize();
-
     Entity CreateEntity();
 
     void DestroyEntity(Entity entity);
@@ -46,7 +56,7 @@ namespace LumiCore::ECS
 
     // Component
     template <typename T>
-    void RegisterComponent();
+    bool RegisterComponent();
 
     template <typename T>
     void AddComponent(Entity entity, T component);
@@ -88,9 +98,10 @@ namespace LumiCore::ECS
 #pragma region Component
 
   template <typename T>
-  inline void LumiCore::ECS::ECSFacade::RegisterComponent()
+  inline bool LumiCore::ECS::ECSFacade::RegisterComponent()
   {
     m_componentManager->RegisterComponent<T>();
+    return true;
   }
 
   template <typename T>
@@ -153,4 +164,9 @@ namespace LumiCore::ECS
 #pragma endregion // System
 
 } // namespace LumiCore::ECS
+
+#define LUMI_REGISTER_COMPONENT(ComponentType)                                                                         \
+  inline static bool _auto_reg_##ComponentType =                                                                       \
+      LumiCore::ECS::ECSFacade::GetInstance()->RegisterComponent<ComponentType>();
+
 

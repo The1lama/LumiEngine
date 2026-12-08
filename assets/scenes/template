@@ -13,6 +13,7 @@
 
 # Example:
 {
+  "version" : 1,
   "scene_name": "Template Scene",
   "spawn_transforms": [
     {

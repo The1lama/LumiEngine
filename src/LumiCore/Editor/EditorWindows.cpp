@@ -190,7 +190,7 @@ namespace Editor
 
     ImGui::Begin("Hierarchy", &m_showHierarchy);
     m_hierarchySystem->ListAllPlacedEntities(m_selectedEntity);
-    
+
     ImGui::Dummy(ImGui::GetContentRegionAvail());
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
     {
