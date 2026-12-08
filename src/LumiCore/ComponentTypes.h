@@ -8,7 +8,6 @@
 #include "imgui.h"
 #include "imgui_stdlib.h"
 
-#include "logger/Logger.h"
 #include "nlohmann/json.hpp"
 
 #include <limits.h>
@@ -36,7 +35,7 @@ namespace LumiCore
 
     virtual void DrawInspector() = 0;
 
-    virtual void DeSerializeJson(const json& json) = 0;
+    virtual void DeserializeJson(const json& json) = 0;
     virtual const json SerializeComponent() const = 0;
   };
 
@@ -47,7 +46,7 @@ namespace LumiCore
         Position(position), Rotation(rotation), Scale(scale), Name(name) {};
     Transform(const json& data)
     {
-      DeSerializeJson(data);
+      DeserializeJson(data);
     };
     Transform() = default;
 
@@ -68,7 +67,7 @@ namespace LumiCore
       ImGui::DragFloat3("Scale", glm::value_ptr(Scale), sliderSpeed, 0.0f, 0.0f);
     }
 
-    void DeSerializeJson(const json& data) override
+    void DeserializeJson(const json& data) override
     {
       Name = data["entity_name"];
       if (data.contains("position") && data["position"].is_array())
@@ -129,7 +128,7 @@ namespace LumiCore
     ModelComponent() = default;
     ModelComponent(const json& data)
     {
-      DeSerializeJson(data);
+      DeserializeJson(data);
     };
 
     std::string ModelPath;
@@ -215,7 +214,7 @@ namespace LumiCore
       }
     }
 
-    void DeSerializeJson(const json& data) override
+    void DeserializeJson(const json& data) override
     {
       std::string overrideTexture = "---";
       if (data.contains("texture_path") && !data["texture_path"].is_null())
@@ -248,7 +247,7 @@ namespace LumiCore
       ImGui::Text("Player index: %i", Id);
     }
 
-    void DeSerializeJson(const json& data) override {}
+    void DeserializeJson(const json& data) override {}
 
     const json SerializeComponent() const override
     {

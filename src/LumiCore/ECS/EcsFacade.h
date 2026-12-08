@@ -9,6 +9,8 @@
 #include <queue>
 #include <stdio.h>
 
+#include "nlohmann/json_fwd.hpp"
+
 #include <memory>
 
 namespace LumiCore::ECS
@@ -78,6 +80,13 @@ namespace LumiCore::ECS
     bool EntityHasComponent(Entity entity);
 
     bool EntityHasComponent(Entity entity, const std::string& componentName);
+
+    void DisplayEntityComponents(const Entity entity);
+
+    nlohmann::json SerializeEntity(Entity entity);
+
+    bool DeserializeEntity(Entity entity, const nlohmann::json& data);
+
 
     // Systems
     template <typename T>

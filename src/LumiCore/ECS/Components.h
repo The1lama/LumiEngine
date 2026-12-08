@@ -4,10 +4,18 @@
 
 #include "../logger/Logger.h"
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <type_traits>
 #include <unordered_map>
+
+namespace LumiCore
+{
+  class BaseComponent;
+}
 
 namespace LumiCore::ECS
 {
@@ -16,7 +24,12 @@ namespace LumiCore::ECS
   {
   public:
     virtual ~IComponentArray() = default;
+
     virtual void EntityDestroyed(Entity entity) = 0;
+    virtual void RemoveData(Entity entity) = 0;
+    virtual bool HasEntity(const Entity entity) const = 0;
+
+    virtual BaseComponent* GetBaseComponent(const Entity entity) = 0;
   };
 
   template <typename T>
@@ -35,10 +48,11 @@ namespace LumiCore::ECS
     // The amount of entities that are in the component array
     size_t m_size{0};
 
-    // Helper function to check if an entity is using his component
-    bool EntityExistInEntityToIndexMap(const Entity entity);
 
   public:
+    // Helper function to check if an entity is using his component
+    bool HasEntity(const Entity entity) const override;
+
     /**
      * Adds the entity to the component
      */
@@ -49,7 +63,7 @@ namespace LumiCore::ECS
      * It will move the last avalible entity to the last position to the newly
      * freed position, so that the component still has a tightly packed array
      */
-    void RemoveData(Entity entity);
+    void RemoveData(Entity entity) override;
 
     /**
      * basically an overload function for RemoveData()
@@ -60,6 +74,11 @@ namespace LumiCore::ECS
      * returns the data that the entity is owning.
      */
     T& GetData(Entity entity);
+
+    /**
+     * return the base class of the component
+     */
+    BaseComponent* GetBaseComponent(const Entity entity) override;
   };
 
   template <typename T>
@@ -99,7 +118,7 @@ namespace LumiCore::ECS
   template <typename T>
   inline void ComponentArray<T>::EntityDestroyed(Entity entity) /* override */
   {
-    if (EntityExistInEntityToIndexMap(entity))
+    if (HasEntity(entity))
     {
       RemoveData(entity);
     }
@@ -108,17 +127,46 @@ namespace LumiCore::ECS
   template <typename T>
   inline T& ComponentArray<T>::GetData(Entity entity)
   {
-    assert(EntityExistInEntityToIndexMap(entity) && "Entity does not exits in entity to index map");
+    assert(HasEntity(entity) && "Entity does not exits in entity to index map");
     return m_componentArray[m_entityToIndexMap.at(entity)];
   }
 
   template <typename T>
-  inline bool ComponentArray<T>::EntityExistInEntityToIndexMap(const Entity entity)
+  inline BaseComponent* ComponentArray<T>::GetBaseComponent(const Entity entity)
+  {
+    static_assert(std::is_base_of_v<BaseComponent, T>, "T must inherit from BaseComponent");
+    return &GetData(entity);
+  }
+
+  template <typename T>
+  inline bool ComponentArray<T>::HasEntity(const Entity entity) const
   {
     return m_entityToIndexMap.contains(entity);
   }
 
   ////////////////////////
+
+  class ComponentManager;
+  struct ComponentInfo
+  {
+    ComponentType Type;
+
+    // Standard functions for the component
+    std::function<ComponentType(ComponentManager&, Entity)> AddDefault;
+    std::function<ComponentType(ComponentManager&, Entity, const nlohmann::json& data)> AddFromJson;
+
+    /*
+    std::function<void(ComponentManager&, Entity)> Remove;
+    std::function<void(ComponentManager&, Entity)> Has;
+
+    std::function<nlohmann::json(ComponentManager&, Entity)> Serialize;
+    std::function<void(ComponentManager&, const nlohmann::json&)> DeSerialize;
+
+    // For inspector widget
+    std::function<void(ComponentManager&, Entity)> Display;
+    */
+  };
+
 
   class ComponentManager
   {
@@ -129,7 +177,7 @@ namespace LumiCore::ECS
     // Map a component type name to a function that adds a default T{} and return its component type.
     // We input the ComponentManager reference because if we where to move the component manager, all the functions
     // would then be left dangling. This way the functions will move with the component manager.
-    std::unordered_map<std::string, std::function<ComponentType(ComponentManager&, Entity)>> m_componentToTypeMap;
+    std::unordered_map<std::string, ComponentInfo> m_componentToTypeMap;
     //
     // Helper for removing unnecessary prefixes from component type
     static std::string CleanTypeName(const char* rawName);
@@ -142,6 +190,11 @@ namespace LumiCore::ECS
     std::shared_ptr<ComponentArray<T>> GetComponentArray();
 
   public:
+    std::unordered_map<std::string, std::shared_ptr<IComponentArray>>
+    GetAllEntitiesComponents(const Entity entity, const Signature signature);
+
+    ComponentType DeserializeComponent(Entity entity, const std::string& name, const nlohmann::json& component);
+
     /**
      * Register new component, this is a must if we are creating a new compoent that we want to use.
      * This will add the component type to an unordered_map where the type name is the key.
@@ -219,11 +272,38 @@ namespace LumiCore::ECS
       const ComponentType assignedType = m_nextComponentType;
       ++m_nextComponentType;
 
-      m_componentToTypeMap[readableName] = [assignedType](ComponentManager& manager, Entity entity) -> ComponentType
+
+      ComponentInfo info;
+      info.Type = assignedType;
+
+      info.AddDefault = [assignedType](ComponentManager& manager, Entity entity) -> ComponentType
       {
         manager.AddComponent(entity, T{});
         return assignedType;
       };
+
+      info.AddFromJson = [assignedType](ComponentManager& manager, Entity entity,
+                                        const nlohmann::json& data) -> ComponentType
+      {
+        T component{};
+        component.DeserializeJson(data);
+        manager.AddComponent<T>(entity, std::move(component));
+        return assignedType;
+      };
+
+      /*
+      info.Remove = [](ComponentManager& manager, Entity entity) { manager.RemoveComponent<T>(entity); };
+      info.Has = [](ComponentManager& manager, Entity entity) -> bool
+      { return manager.GetComponentArray<T>()->HasEntity(entity); };
+*/
+
+      m_componentToTypeMap[readableName] = std::move(info);
+
+      // m_componentToTypeMap[readableName] = [assignedType](ComponentManager& manager, Entity entity) -> ComponentType
+      //{
+      //   manager.AddComponent(entity, T{});
+      //   return assignedType;
+      // };
     }
 
     LOG_DEBUG("Add component: {} and was successfull {}", readableName, componentArraySuccsess && componentTypeSuccess);
@@ -258,5 +338,6 @@ namespace LumiCore::ECS
   {
     GetComponentArray<T>()->RemoveData(entity);
   }
+
 
 } // namespace LumiCore::ECS

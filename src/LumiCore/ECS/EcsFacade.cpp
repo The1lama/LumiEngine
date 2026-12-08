@@ -1,5 +1,8 @@
 #include "EcsFacade.h"
 
+#include "../ComponentTypes.h"
+#include "ECSTypes.h"
+#include "nlohmann/json.hpp"
 #include <memory>
 
 
@@ -69,6 +72,47 @@ namespace LumiCore::ECS
   {
     assert(m_componentManager->HasComponentType(componentName) && "Component not registerd with component manager");
     return m_entityManager->GetSignature(entity).test(m_componentManager->GetComponentType(componentName));
+  }
+
+  void ECSFacade::DisplayEntityComponents(const Entity entity)
+  {
+    // This for loop we need to change out for a look up
+    // that only loops through all components the entity owns
+    Signature signature = m_entityManager->GetSignature(entity);
+    for (const auto& [name, component] : m_componentManager->GetAllEntitiesComponents(entity, signature))
+    {
+      component->GetBaseComponent(entity)->DrawInspector();
+    }
+  }
+
+  nlohmann::json ECSFacade::SerializeEntity(Entity entity)
+  {
+    nlohmann::json data;
+    // This for loop we need to change out for a look up
+    // that only loops through all components the entity owns
+    Signature signature = m_entityManager->GetSignature(entity);
+    for (const auto& [name, component] : m_componentManager->GetAllEntitiesComponents(entity, signature))
+    {
+      data[name] = component->GetBaseComponent(entity)->SerializeComponent();
+    }
+    return data;
+  }
+
+  bool ECSFacade::DeserializeEntity(Entity entity, const nlohmann::json& data)
+  {
+    bool hasAddedComponent{false};
+    for (const auto& [name, component] : data.items())
+    {
+      auto type = m_componentManager->DeserializeComponent(entity, name, component);
+      auto signature = m_entityManager->GetSignature(entity);
+      signature.set(type, true);
+
+      m_entityManager->SetSignature(entity, signature);
+      m_systemsManager->EntitySignatureChanged(entity, signature);
+
+      hasAddedComponent = true;
+    }
+    return hasAddedComponent;
   }
 
 

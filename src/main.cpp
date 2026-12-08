@@ -292,50 +292,6 @@ namespace Pipeline
 
 } // namespace Pipeline
 
-struct ApplicationLifeTime
-{
-  ApplicationLifeTime()
-  {
-    std::cout << "This has been run BEFORE main\n";
-  };
-
-  bool RunBeforeMain(const std::string& text)
-  {
-    std::cout << "This is also run before main with text " << text << '\n';
-    return true;
-  };
-
-  ~ApplicationLifeTime()
-  {
-    std::cout << "This has been run AFTER main\n";
-  };
-};
-
-// This needs to be in two macros as when we combine the to arguments with ##
-// with the Second argument __LINE__ would not have been processed so the argument
-// name would have been _before_main___LINE__ instead of _before_main_34.
-//
-// Can change to C++26 as they have implemented `_` for variable names, that can be used
-// multiple times inside the same scope
-//
-// We have to do this also because we need to have different variable names for the macro
-// that we want to run before main
-#define PreCombinde(a, b) a##b
-#define Combined(a, b) PreCombinde(a, b)
-
-static ApplicationLifeTime appLife;
-
-#define BeforMainLambda(message)                                                                                       \
-  static const bool Combined(_before_main_, __LINE__) = []() { return appLife.RunBeforeMain(message); }()
-
-#define BeforMain(message) static const bool Combined(_before_main_, __LINE__) = appLife.RunBeforeMain(message);
-
-BeforMainLambda("Message lambda");
-BeforMainLambda("Two Message lambda");
-
-BeforMain("Message standrard");
-BeforMain("Two Message standar");
-
 int main()
 {
   LOG(LumiCore::Logger::ELogVerbose::INFO, "Debugger initialized");
