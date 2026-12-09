@@ -2,8 +2,8 @@
 
 #include "../../ComponentTypes.h"
 #include "../../Model.h"
+#include "../../Render/Shader/ShaderResource.h"
 #include "../../ResourceManager.h"
-#include "../../Shader.h"
 #include "../EcsFacade.h"
 
 #include <glm/ext/matrix_transform.hpp>
@@ -17,7 +17,7 @@ namespace LumiCore::ECS::Systems
   constexpr glm::vec3 up(0.0f, 1.0f, 0.0f);
   constexpr glm::vec3 right(0.0f, 0.0f, 1.0f);
 
-  void RenderSystem::Render(Shader& shader, Resources::AssetManagers& resources)
+  void RenderSystem::Render(LumiCore::Shaders::ShaderManager& shaderManager, Resources::AssetManagers& resources)
   {
     auto* facade = ECSFacade::GetInstance();
 
@@ -45,13 +45,13 @@ namespace LumiCore::ECS::Systems
       modelMatrix = glm::scale(modelMatrix, transformComponent.Scale);
 
       glm::mat3 normalMatrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(modelMatrix))));
-      shader.SetMatrix3("u_NormalMatrix", normalMatrix);
-      shader.SetMatrix4("u_Model", modelMatrix);
+      shaderManager.SetMat3Uniform("u_NormalMatrix", normalMatrix);
+      shaderManager.SetMat4Uniform("u_Model", modelMatrix);
 
       // Get model from resource manager
       auto& model = resources.Models.Get(modelComponent.ModelPath, resources);
 
-      model.Draw(shader, texture);
+      model.Draw(shaderManager, texture);
     }
   }
 

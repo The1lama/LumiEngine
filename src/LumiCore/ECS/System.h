@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Utility/Utility.h"
+#include "../Utility/StringUtility.h"
 #include "ECSTypes.h"
 
 #include <cassert>

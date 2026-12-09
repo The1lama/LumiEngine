@@ -1,7 +1,7 @@
 #include "Shader.h"
 
+#include "../../logger/Logger.h"
 #include "glm/gtc/type_ptr.hpp"
-#include "logger/Logger.h"
 #include <format>
 #include <fstream>
 #include <iostream>

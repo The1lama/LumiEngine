@@ -1,21 +1,8 @@
 #pragma once
 
+#include "../../LumiCore.fwd.h"
 #include "../EcsFacade.h"
 #include "../System.h"
-
-class Shader;
-
-namespace LumiCore
-{
-  class Transform;
-  class ModelComponent;
-
-  namespace Resources
-  {
-    struct AssetManagers;
-  } // namespace Resources
-
-} // namespace LumiCore
 
 namespace LumiCore::ECS::Systems
 {
@@ -23,7 +10,7 @@ namespace LumiCore::ECS::Systems
   class RenderSystem : public BaseSystem
   {
   public:
-    void Render(Shader& shader, Resources::AssetManagers& resources);
+    void Render(LumiCore::Shaders::ShaderManager& shaderManager, Resources::AssetManagers& resources);
   };
 
   LUMI_REGISTER_SYSTEM(RenderSystem);

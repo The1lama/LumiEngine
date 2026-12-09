@@ -1,3 +1,4 @@
+#include "LumiCore/Render/Shader/ShaderResource.h"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Editor/EditorWindows.h"
@@ -13,11 +14,11 @@
 #include "LumiCore/InputSystem/InputSystem.h"
 #include "LumiCore/Mesh.h"
 #include "LumiCore/Model.h"
+#include "LumiCore/Render/Shader/Shader.h"
 #include "LumiCore/ResourceManager.h"
 #include "LumiCore/Scene/Objects.h"
 #include "LumiCore/Scene/Scene.h"
 #include "LumiCore/Scene/SceneManager.h"
-#include "LumiCore/Shader.h"
 #include "LumiCore/Utility/Utility.h"
 #include "LumiCore/logger/Logger.h"
 
@@ -221,7 +222,7 @@ namespace Pipeline
   }
 
   // Render the screen
-  void RenderPlay(GLFWwindow* window, Shader& shader, const int activePlayers,
+  void RenderPlay(GLFWwindow* window, LumiCore::Shaders::ShaderManager& shaderManager, const int activePlayers,
                   std::vector<std::unique_ptr<PlayerStuff::Player>>& players, LumiCore::Scene::Scene& scene,
                   LumiCore::Resources::AssetManagers& resources,
                   std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem,
@@ -246,6 +247,7 @@ namespace Pipeline
     int panelWidth = (int)viewportPanelSize.x;
     int panelHeight = (int)viewportPanelSize.y;
 
+
     if (hasValidViewport)
     {
 
@@ -254,7 +256,6 @@ namespace Pipeline
         frameBuffer.Resize(panelWidth, panelHeight);
       }
 
-      shader.Use();
       // Bind Frame buffer
       frameBuffer.Bind();
       for (int i = 0; i < activePlayers; ++i)
@@ -264,10 +265,13 @@ namespace Pipeline
         // Maybe change view port, then we also need to change the aspect ratio
         player->Camera.SetAspectRatio(UpdateViewPort(panelWidth, panelHeight, i, activePlayers));
 
-        shader.SetMatrix4("u_View", player->Camera.GetViewMatrix());
-        shader.SetMatrix4("u_Projection", player->Camera.GetProjectionMatrix());
+        shaderManager.UseShaderProgram(i == 0 ? "default" : "normals");
 
-        renderSystem->Render(shader, resources);
+        shaderManager.SetMat4Uniform("u_View", player->Camera.GetViewMatrix());
+        shaderManager.SetMat4Uniform("u_Projection", player->Camera.GetProjectionMatrix());
+
+        renderSystem->Render(shaderManager, resources);
+        shaderManager.UnuseShaderProgram();
       }
       // UnBind Frame buffer
       frameBuffer.UnBind();
@@ -308,6 +312,9 @@ int main()
   auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
   ecs->Initialize();
 
+  LumiCore::Shaders::ShaderManager shaderManager;
+  shaderManager.Initialize();
+
   auto renderSystem = ecs->GetSystem<LumiCore::ECS::Systems::RenderSystem>();
   auto playerSystem = ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>();
   // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
@@ -329,13 +336,12 @@ int main()
     sceneManager.SwitchScene(level);
   }
   sceneManager.CreateNewPlayer();
-  //  SceneManager.CreateNewPlayer();
 
   LumiCore::Resources::AssetManagers resources;
 
   ///////////////
 
-  Shader shader = Shader("assets/shaders/Shader.vert", "assets/shaders/Shader.frag");
+  Shader shader = Shader("assets/shaders/Shader.vert", "assets/shaders/Normals.frag");
   if (!shader.IsValid())
   {
     LOG_ERROR("3D shader could not compile");
@@ -372,7 +378,7 @@ int main()
     //////////////////////////
 
     /* Render here */
-    Pipeline::RenderPlay(window, shader, (int)sceneManager.GetAllPlayerCount(), sceneManager.GetAllPlayers(),
+    Pipeline::RenderPlay(window, shaderManager, (int)sceneManager.GetAllPlayerCount(), sceneManager.GetAllPlayers(),
                          sceneManager.GetCurrentScene(), resources, renderSystem, viewPortFrameBuffer);
 
     imGuiWindows.EndDraw();

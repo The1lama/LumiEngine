@@ -1,8 +1,7 @@
 #include "Mesh.h"
 
 #include "ComponentTypes.h"
-#include "ECS/Systems/RenderSystem.h"
-#include "Shader.h"
+#include "Render/Shader/ShaderResource.h"
 #include "logger/Logger.h"
 #include <cstddef>
 #include <format>
@@ -107,7 +106,7 @@ namespace LumiCore
   }
 
 
-  void Mesh::Render(const Shader& shader, const Texture& overrideTexture)
+  void Mesh::Render(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture)
   {
     if (!IsFunctional())
     {
@@ -130,7 +129,7 @@ namespace LumiCore
     {
       glActiveTexture(GL_TEXTURE0 + textureUnit);
       glBindTexture(GL_TEXTURE_2D, overrideTexture.Id);
-      shader.SetInt("u_Texture_diffuse1", static_cast<int>(textureUnit));
+      shaderManager.SetIntUniform("u_Texture_diffuse1", static_cast<int>(textureUnit));
       ++diffuseNr;
       ++textureUnit;
     }
@@ -153,7 +152,7 @@ namespace LumiCore
 
         glActiveTexture(GL_TEXTURE0 + textureUnit);
         glBindTexture(GL_TEXTURE_2D, m_textures[i].Id);
-        shader.SetInt(("u_Texture_" + name + number), static_cast<int>(textureUnit));
+        shaderManager.SetIntUniform(("u_Texture_" + name + number), static_cast<int>(textureUnit));
         ++textureUnit;
       }
     }

@@ -3,29 +3,15 @@
 
 #include "ComponentTypes.h"
 #include "ECS/Systems/RenderSystem.h"
+#include "LumiCore.fwd.h"
 #include "Mesh.h"
 #include "assimp/material.h"
 
-class Shader;
-class Mesh;
 
 struct aiNode;
 struct aiMesh;
 struct aiScene;
 
-namespace LumiCore
-{
-  namespace Resources
-  {
-    struct AssetManagers;
-
-  } // namespace Resources
-  namespace Renderer
-  {
-    struct RenderData;
-  } // namespace Renderer
-
-} // namespace LumiCore
 
 namespace LumiCore
 {
@@ -36,7 +22,7 @@ namespace LumiCore
   public:
     Model(const std::string& path, Resources::AssetManagers& resources);
 
-    void Draw(const Shader& shader, const Texture& overrideTexture);
+    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture);
 
     bool IsValid() const;
 

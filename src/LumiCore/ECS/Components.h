@@ -2,8 +2,9 @@
 
 #include "ECSTypes.h"
 
-#include "../Utility/Utility.h"
-#include "../logger/Logger.h"
+#include "../Utility/FileUtility.h"
+#include "../Utility/StringUtility.h"
+
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -153,19 +154,9 @@ namespace LumiCore::ECS
     ComponentType Type;
 
     // Standard functions for the component
-    std::function<ComponentType(ComponentManager&, Entity)> AddDefault;
+    std::function<ComponentType(ComponentManager&, Entity)>
+        AddDefault; // Adds a lambda function that will be run for said entity when thisis called
     std::function<ComponentType(ComponentManager&, Entity, const nlohmann::json& data)> AddFromJson;
-
-    /*
-    std::function<void(ComponentManager&, Entity)> Remove;
-    std::function<void(ComponentManager&, Entity)> Has;
-
-    std::function<nlohmann::json(ComponentManager&, Entity)> Serialize;
-    std::function<void(ComponentManager&, const nlohmann::json&)> DeSerialize;
-
-    // For inspector widget
-    std::function<void(ComponentManager&, Entity)> Display;
-    */
   };
 
 

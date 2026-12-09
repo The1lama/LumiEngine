@@ -1,21 +1,15 @@
 #pragma once
 
 #include "ComponentTypes.h"
-#include "ECS/Systems/RenderSystem.h"
+#include "LumiCore.fwd.h"
 #include "ResourceManager.h"
 #include "Utility/Utility.h"
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <vector>
 
-class Shader;
-
 namespace LumiCore
 {
-  namespace Renderer
-  {
-    struct RenderData;
-  } // namespace Renderer
 
   struct Vertex
   {
@@ -53,7 +47,7 @@ namespace LumiCore
 
     bool IsValid() const;
 
-    virtual void Render(const Shader& shader, const Texture& overrideTexture);
+    virtual void Render(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture);
     virtual void Release();
 
   protected:

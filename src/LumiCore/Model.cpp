@@ -2,11 +2,10 @@
 
 #include "3D/GeneratedMesh.h"
 #include "ComponentTypes.h"
-#include "ECS/Systems/RenderSystem.h"
 #include "EngineSettings.h"
 #include "Mesh.h"
+#include "Render/Shader/ShaderResource.h"
 #include "ResourceManager.h"
-#include "Shader.h"
 #include "assimp/material.h"
 #include "assimp/types.h"
 #include "glm/ext/vector_float2.hpp"
@@ -29,11 +28,11 @@ namespace LumiCore
     LoadModel(path, resources);
   }
 
-  void Model::Draw(const Shader& shader, const Texture& overrideTexture)
+  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture)
   {
     for (auto& mesh : m_meshes)
     {
-      mesh.Render(shader, overrideTexture);
+      mesh.Render(shaderManager, overrideTexture);
     }
   }
 

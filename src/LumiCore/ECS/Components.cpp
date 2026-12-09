@@ -1,8 +1,8 @@
 #include "Components.h"
 
 #include "../ComponentTypes.h"
-#include <cassert>
 
+#include <cassert>
 
 namespace LumiCore::ECS
 {

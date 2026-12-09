@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ECS/EcsFacade.h"
+#include "LumiCore.fwd.h"
 #include "Utility/JsonUtility.h"
 #include "Utility/Utility.h"
 #include "glm/ext/vector_float3.hpp"
@@ -15,10 +16,6 @@
 #include <string>
 #include <vector>
 
-namespace LumiCore::Resources
-{
-  class AssetManagers;
-} // namespace LumiCore::Resources
 
 namespace LumiCore
 {
