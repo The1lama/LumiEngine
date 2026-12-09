@@ -57,31 +57,34 @@ namespace LumiCore::Shaders
     return m_renderStorage.Shaders[path];
   }
 
-  bool ShaderManager::CreateShaderProgram(const std::string& programName, const std::string& vertexFileName,
-                                          const std::string& fragmentFileName)
+  ShaderProgram ShaderManager::CreateShaderProgram(const std::string& programName, const std::string& vertexFileName,
+                                                   const std::string& fragmentFileName, bool& succseeded)
   {
+    ShaderProgram program;
+
     const std::string shaderBaseSourcePath = "assets/shaders/";
 
-    const std::string vertexSource = Utility::ReturnFileContent(shaderBaseSourcePath + vertexFileName);
-    const std::string fragmentSource = Utility::ReturnFileContent(shaderBaseSourcePath + fragmentFileName);
+    const std::string vertPath = shaderBaseSourcePath + vertexFileName;
+    const std::string fragPath = shaderBaseSourcePath + fragmentFileName;
 
-    ShaderComponent& vertexShader =
-        CreateShaderComponent(GL_VERTEX_SHADER, vertexSource, shaderBaseSourcePath + vertexFileName);
-    ShaderComponent& fragmentShader =
-        CreateShaderComponent(GL_FRAGMENT_SHADER, fragmentSource, shaderBaseSourcePath + fragmentFileName);
+    const std::string vertexSource = Utility::ReturnFileContent(vertPath);
+    const std::string fragmentSource = Utility::ReturnFileContent(fragPath);
+
+    ShaderComponent& vertexShader = CreateShaderComponent(GL_VERTEX_SHADER, vertexSource, vertPath);
+    ShaderComponent& fragmentShader = CreateShaderComponent(GL_FRAGMENT_SHADER, fragmentSource, fragPath);
 
     if (vertexShader.ShaderId == 0 || fragmentShader.ShaderId == 0)
     {
       // do som error handeling, as the one or both shaders could not compile
       LOG_ERROR("Failed to not compile a shader component for program: {}", programName);
 
-      return false;
+      succseeded = false;
+      return program;
     }
 
-    ShaderProgram program;
     program.ProgramId = glCreateProgram();
-    program.VsName = vertexFileName;
-    program.FsName = fragmentFileName;
+    program.VsName = vertPath;
+    program.FsName = fragPath;
 
     glAttachShader(program.ProgramId, vertexShader.ShaderId);
     glAttachShader(program.ProgramId, fragmentShader.ShaderId);
@@ -95,12 +98,48 @@ namespace LumiCore::Shaders
       char infoLog[512];
       glGetProgramInfoLog(program.ProgramId, 512, nullptr, infoLog);
       LOG_ERROR("Shader program could not be linked together {}", infoLog);
-      return false;
+      succseeded = false;
+      return program;
     }
 
     LOG_INFO("{} Shader program was successfully created and linked", programName);
-    m_renderStorage.Programs.emplace(programName, std::move(program));
-    return true;
+
+    succseeded = true;
+    return program;
+  }
+
+  bool ShaderManager::CreateShaderProgram(const std::string& programName, const std::string& vertexFileName,
+                                          const std::string& fragmentFileName)
+  {
+    bool sucsess;
+    m_renderStorage.Programs.emplace(
+        programName, std::move(CreateShaderProgram(programName, vertexFileName, fragmentFileName, sucsess)));
+    return sucsess;
+  }
+
+  const ShaderComponent& ShaderManager::GetShaderComponent(const std::string& component) const
+  {
+    assert(m_renderStorage.Shaders.contains(component) && "Shader component does not exist in created shaders");
+    const auto& comp = m_renderStorage.Shaders.find(component);
+    return comp->second;
+  }
+
+  bool ShaderManager::HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program)
+  {
+    bool sucess;
+    ShaderProgram newProgram = CreateShaderProgram(programName, program.FsName, program.VsName, sucess);
+
+    if (sucess)
+    {
+      const auto& shader = GetShaderComponent(program.FsName);
+      glDeleteShader(shader.ShaderId);
+      // TODO: Need to replace the shader program in the map
+    }
+    else
+    {
+    }
+
+    return {};
   }
 
   std::vector<std::string> ShaderManager::GetAllShaderProgramNames() const
@@ -114,6 +153,7 @@ namespace LumiCore::Shaders
     return names;
   }
 
+
   ShaderProgram& ShaderManager::GetShaderProgram(const std::string& programName)
   {
     assert(m_renderStorage.Programs.contains(programName) &&
@@ -125,9 +165,37 @@ namespace LumiCore::Shaders
   void ShaderManager::UseShaderProgram(const std::string& programName)
   {
     assert(m_renderStorage.Programs.contains(programName) && "Shader program has not been registered");
-    const auto& program = m_renderStorage.Programs.find(programName);
-    m_currentShaderProgram = program->first;
-    glUseProgram(program->second.ProgramId);
+    auto& program = m_renderStorage.Programs[programName];
+
+    // Check if the file is dirty
+    {
+      ShaderComponent& vertShader = m_renderStorage.Shaders[program.VsName];
+      auto lastUpdatedVert = Utility::GetFileModifiedDateTime(program.VsName);
+      vertShader.DirtyFlag = vertShader.LastUpdated != lastUpdatedVert || vertShader.DirtyFlag;
+      if (vertShader.DirtyFlag)
+      {
+        LOG_WARNING(
+            "{} Shader file has been changed. Times are Last, {}, Now: {}, Diff {}. Wil try and hot reaload the file",
+            vertShader.Name, vertShader.LastUpdated, lastUpdatedVert, lastUpdatedVert - vertShader.LastUpdated);
+      }
+    }
+    {
+
+      ShaderComponent& fragShader = m_renderStorage.Shaders[program.FsName];
+      auto lastUpdatedFrag = Utility::GetFileModifiedDateTime(program.FsName);
+      fragShader.DirtyFlag = fragShader.LastUpdated != lastUpdatedFrag || fragShader.DirtyFlag;
+      if (fragShader.DirtyFlag)
+      {
+        LOG_WARNING(
+            "{} Shader file has been changed. Times are Last, {}, Now: {}, Diff {}. Wil try and hot reaload the file",
+            fragShader.Name, fragShader.LastUpdated, lastUpdatedFrag, lastUpdatedFrag - fragShader.LastUpdated);
+      }
+    }
+
+    // if it is then reload the shader
+
+    m_currentShaderProgram = programName;
+    glUseProgram(program.ProgramId);
   }
   void ShaderManager::UnuseShaderProgram()
   {

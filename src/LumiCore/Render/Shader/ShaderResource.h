@@ -21,7 +21,7 @@ namespace LumiCore::Shaders
   {
     GLenum Type; // GL_FRAGMENT_SHADER or GL_VERTEX_SHADER
     std::time_t LastUpdated; // The timestamp of when the last updated time the file had
-    bool DirtyFlag; // Toggles if we have changed the file
+    bool DirtyFlag{false}; // Toggles if we have changed the file
     std::string PathToResource; // Path to the file
     std::string Name; // Name of the file
     std::string SourceData; // The Content of the file
@@ -77,13 +77,20 @@ namespace LumiCore::Shaders
     RenderGlobals m_renderStorage;
     std::string m_currentShaderProgram;
 
+    bool HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program);
+
     GLint GetUniformLocation(const std::string& uniformName);
 
     ShaderComponent& CreateShaderComponent(const GLenum shaderType, const std::string& sourceData,
                                            const std::string& path);
 
+    ShaderProgram CreateShaderProgram(const std::string& programName, const std::string& vertexFileName,
+                                      const std::string& fragmentFileName, bool& succseeded);
+
     bool CreateShaderProgram(const std::string& programName, const std::string& vertexFileName,
                              const std::string& fragmentFileName);
+
+    const ShaderComponent& GetShaderComponent(const std::string& component) const;
   };
 
 } // namespace LumiCore::Shaders
