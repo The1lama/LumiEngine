@@ -1,20 +1,10 @@
 
 #pragma once
 
+#include "../../LumiCore.fwd.h"
 #include "../EcsFacade.h"
 #include "../System.h"
 #include <vector>
-
-namespace PlayerStuff
-{
-  struct Player;
-
-} // namespace PlayerStuff
-namespace LumiCore
-{
-  class Transform;
-  class PlayerComponent;
-} // namespace LumiCore
 
 namespace LumiCore::ECS::Systems
 {

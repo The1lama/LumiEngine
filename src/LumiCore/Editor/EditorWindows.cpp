@@ -1,5 +1,6 @@
 #include "EditorWindows.h"
 
+#include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
 #include "../ECS/Systems/ImGuiSystem.h"
 #include "../Scene/SceneManager.h"
@@ -10,6 +11,9 @@
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
+#include "imgui_stdlib.h"
+
+#include <string>
 
 namespace Editor
 {
@@ -336,14 +340,5 @@ namespace Editor
     ImGui::End();
   }
 } // namespace Editor
-//
-//
-//
-//
-//
-//
-//
-//
-//
 //
 //

@@ -2,7 +2,7 @@
 
 #include "ECSTypes.h"
 
-#include "../Utility/FileUtility.h"
+#include "../LumiCore.fwd.h"
 #include "../Utility/StringUtility.h"
 
 #include <array>
@@ -13,11 +13,6 @@
 #include <nlohmann/json_fwd.hpp>
 #include <type_traits>
 #include <unordered_map>
-
-namespace LumiCore
-{
-  class BaseComponent;
-}
 
 namespace LumiCore::ECS
 {
@@ -148,7 +143,6 @@ namespace LumiCore::ECS
 
   ////////////////////////
 
-  class ComponentManager;
   struct ComponentInfo
   {
     ComponentType Type;

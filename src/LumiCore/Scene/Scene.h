@@ -2,19 +2,8 @@
 
 #include "../ComponentTypes.h"
 
-#include <cstdint>
 #include <glm/vec3.hpp>
 #include <string>
-
-namespace LumiCore
-{
-  namespace ECS
-  {
-    using Entity = std::uint32_t;
-
-    class ECSFacade;
-  } // namespace ECS
-} // namespace LumiCore
 
 namespace LumiCore::Scene
 {

@@ -1,6 +1,5 @@
 #include "Scene.h"
 
-#include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
 #include "../logger/Logger.h"
 

@@ -1,9 +1,8 @@
 #pragma once
 
-#include "ComponentTypes.h"
 #include "LumiCore.fwd.h"
-#include "ResourceManager.h"
 #include "Utility/Utility.h"
+
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <vector>

@@ -1,20 +1,10 @@
 #pragma once
 
+#include "../LumiCore.fwd.h"
+
 #include <nlohmann/json_fwd.hpp>
 #include <string>
 
-namespace LumiCore
-{
-  namespace ECS
-  {
-    class ECSFacade;
-  } // namespace ECS
-  namespace Scene
-  {
-    struct Scene;
-  } // namespace Scene
-  class Transform;
-} // namespace LumiCore
 
 namespace LumiCore::Utility::Scene
 {

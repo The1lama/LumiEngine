@@ -1,10 +1,29 @@
 #pragma once
 
 class Shader;
-class Mesh;
+
+struct GLFWwindow;
+
+namespace PlayerStuff
+{
+  struct Player;
+  struct PlayerActions;
+
+} // namespace PlayerStuff
+
+namespace Editor
+{
+  class Window;
+} // namespace Editor
 
 namespace LumiCore
 {
+  struct Vertex;
+  struct MeshData;
+  class Mesh;
+  class Model;
+
+  class Camera;
   class Transform;
   class ModelComponent;
 
@@ -38,6 +57,37 @@ namespace LumiCore
   {
     struct RenderData;
   } // namespace Renderer
+
+  namespace Scene
+  {
+    struct Scene;
+    class SceneManager;
+  } // namespace Scene
+
+  // Components.h
+  namespace ECS
+  {
+    namespace Systems
+    {
+      class ImGuiSystem;
+    } // namespace Systems
+
+    class IComponentArray;
+    template <typename T>
+    class ComponentArray;
+    class ComponentManager;
+    struct ComponentInfo;
+
+    class EntityManager; // Entity.h
+    class SystemsManager; // Systems.h
+    class ECSFacade; // ECSFacade.h
+  } // namespace ECS
+
+
+  namespace InputSystem
+  {
+    struct InputKeyBind;
+  } // namespace InputSystem
 
 } // namespace LumiCore
 

@@ -1,21 +1,17 @@
 #pragma once
 
-
-#include "ComponentTypes.h"
-#include "ECS/Systems/RenderSystem.h"
 #include "LumiCore.fwd.h"
 #include "Mesh.h"
 #include "assimp/material.h"
 
+#include <vector>
 
 struct aiNode;
 struct aiMesh;
 struct aiScene;
 
-
 namespace LumiCore
 {
-  struct Texture;
 
   class Model
   {

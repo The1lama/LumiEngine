@@ -2,6 +2,7 @@
 
 #include "ECS/EcsFacade.h"
 #include "LumiCore.fwd.h"
+#include "Utility/FileUtility.h"
 #include "Utility/JsonUtility.h"
 #include "Utility/Utility.h"
 #include "glm/ext/vector_float3.hpp"

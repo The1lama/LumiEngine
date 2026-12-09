@@ -1,5 +1,6 @@
 #include "PlayerSystem.h"
 
+#include "../../ComponentTypes.h"
 #include "../../Scene/Objects.h"
 #include "../../math.h"
 
@@ -13,7 +14,7 @@ namespace LumiCore::ECS::Systems
     for (int i = 0; i < players.size(); ++i)
     {
       PlayerStuff::Player* player = players[i].get();
-      PlayerStuff::playerActions& action = player->Action;
+      PlayerStuff::PlayerActions& action = player->Action;
       LumiCore::Camera& camera = player->Camera;
 
       Transform& transform = ecs->GetComponent<Transform>(player->EntityId);

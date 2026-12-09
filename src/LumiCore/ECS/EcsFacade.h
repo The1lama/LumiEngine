@@ -8,14 +8,12 @@
 
 #include "nlohmann/json_fwd.hpp"
 
+#include <functional>
 #include <memory>
 #include <vector>
 
 namespace LumiCore::ECS
 {
-  class EntityManager;
-  // class ComponentManager;
-  class SystemsManager;
 
   class ECSFacade : public Utility::Class::Singleton<ECSFacade>
   {

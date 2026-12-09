@@ -1,23 +1,11 @@
 #pragma once
 
 #include "../ECS/ECSTypes.h"
-#include "GLFW/glfw3.h"
+#include "../LumiCore.fwd.h"
 #include <memory>
 
+#include "GLFW/glfw3.h"
 #include "imgui.h"
-
-namespace LumiCore
-{
-  namespace ECS::Systems
-  {
-    class ImGuiSystem;
-  } // namespace ECS::Systems
-  namespace Scene
-  {
-    class SceneManager;
-  } // namespace Scene
-} // namespace LumiCore
-
 
 namespace Editor
 {

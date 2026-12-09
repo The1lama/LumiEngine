@@ -1,18 +1,12 @@
 #pragma once
 
+#include "LumiCore.fwd.h"
 
 #include "logger/Logger.h"
 #include <format>
 #include <memory>
 #include <string>
 #include <unordered_map>
-
-namespace LumiCore
-{
-  class Model;
-  struct Vertex;
-  struct Texture;
-} // namespace LumiCore
 
 namespace LumiCore::Resources
 {

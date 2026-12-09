@@ -1,14 +1,13 @@
 #pragma once
 
 
+#include "../LumiCore.fwd.h"
 #include "../Utility/Classes/EventSystem.h"
-
 #include "../Utility/Classes/Singleton.h"
+
 #include "InputTypes.h"
 
 #include <unordered_map>
-
-struct GLFWwindow;
 
 namespace LumiCore::InputSystem
 {

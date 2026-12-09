@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../logger/Logger.h"
 #include "UtilityIncludes.h"
 #include <format>
 #include <glad/glad.h>

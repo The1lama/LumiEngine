@@ -1,21 +1,14 @@
 #pragma once
 
 #include "../ECS/ECSTypes.h"
-#include "Objects.h"
+#include "../LumiCore.fwd.h"
 
 #include <memory>
 #include <vector>
 
 
-namespace PlayerStuff
-{
-  struct Player;
-} // namespace PlayerStuff
-
-
 namespace LumiCore::Scene
 {
-  struct Scene;
 
   class SceneManager
   {

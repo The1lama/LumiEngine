@@ -3,7 +3,6 @@
 #include "3D/GeneratedMesh.h"
 #include "ComponentTypes.h"
 #include "EngineSettings.h"
-#include "Mesh.h"
 #include "Render/Shader/ShaderResource.h"
 #include "ResourceManager.h"
 #include "assimp/material.h"
