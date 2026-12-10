@@ -26,7 +26,7 @@ namespace LumiCore::Scene
       return false;
     }
 
-    Utility::Scene::SceneSerializer scene(*m_currentScene);
+    Utility::Serializer::SceneSerializer scene(*m_currentScene);
     if (!scene.SaveSceneToFile(path))
     {
       LOG_CRITICAL("Could not save file to {}", path);
@@ -73,7 +73,7 @@ namespace LumiCore::Scene
     m_currentScene->Cleanup();
     m_currentSceneFilePath = "";
 
-    Utility::Scene::SceneSerializer scene(*m_currentScene);
+    Utility::Serializer::SceneSerializer scene(*m_currentScene);
     if (!scene.LoadSceneFromFile(SceneDirectory + sceneName))
     {
       // Did not load in new scene do some error handling

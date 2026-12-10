@@ -6,6 +6,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 
 namespace LumiCore::Utility
 {
@@ -76,6 +77,7 @@ namespace LumiCore::Utility
 
   inline std::time_t GetFileModifiedDateTime(const std::string& filePath)
   {
+    assert(IsValidFile(filePath) && "File path is not valid");
     const auto sysTime = std::chrono::clock_cast<std::chrono::system_clock>(std::filesystem::last_write_time(filePath));
     return std::chrono::system_clock::to_time_t(sysTime);
   }
@@ -83,7 +85,7 @@ namespace LumiCore::Utility
   inline void SplitPathToTreeAndFile(const std::string& filePath, std::string& path, std::string& file)
   {
     std::filesystem::path fsPath(filePath);
-    path = fsPath.parent_path().string();
+    path = fsPath.parent_path().string() + '/';
     file = fsPath.filename().string();
   }
 

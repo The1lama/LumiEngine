@@ -4,26 +4,24 @@
 
 #include "logger/Logger.h"
 #include <format>
-#include <memory>
 #include <string>
 #include <unordered_map>
 
 namespace LumiCore::Resources
 {
-  struct AssetManagers;
 
   template <typename Resource>
   class ResourceManager
   {
   protected:
-    std::unordered_map<std::string, std::unique_ptr<Resource>> m_resources;
+    std::unordered_map<std::string, Resource> m_resources;
 
     /**
      * Create new resource
      *
      * @ const std::string& resourcePath: The path to the resource we want to create
      */
-    std::unique_ptr<Resource> CreateResource(const std::string& resourcePath);
+    Resource CreateResource(const std::string& resourcePath);
 
   public:
     /**
@@ -61,7 +59,7 @@ namespace LumiCore::Resources
   {
     if (Contains(resourcePath)) return false;
     LOG_DEBUG("Make new Resouce: {}", resourcePath);
-    m_resources.emplace(resourcePath, std::make_unique<Resource>(std::move(ref)));
+    m_resources.emplace(resourcePath, std::move(ref));
     return true;
   }
   template <typename Resource>
@@ -69,7 +67,7 @@ namespace LumiCore::Resources
   {
     if (Contains(directory + resource)) return false;
     LOG_DEBUG("Moing Resouce to resource manager: {}", resource);
-    m_resources.emplace(directory + resource, std::make_unique<Resource>(std::move(ref)));
+    m_resources.emplace(directory + resource, std::move(ref));
     return true;
   }
 
@@ -79,10 +77,10 @@ namespace LumiCore::Resources
     if (!Contains(resourcePath))
     {
       // Generate new resource
-      m_resources.emplace(resourcePath, std::make_unique<Resource>(resourcePath, resources));
+      m_resources.emplace(resourcePath, Resource(resourcePath, resources));
     }
 
-    return *m_resources.at(resourcePath);
+    return m_resources.at(resourcePath);
   }
 
   struct AssetManagers

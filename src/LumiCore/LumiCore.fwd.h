@@ -23,6 +23,9 @@ namespace LumiCore
   class Mesh;
   class Model;
 
+  class ModelData;
+  class ModelSerializer;
+
   class Camera;
   class Transform;
   class ModelComponent;

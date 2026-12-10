@@ -13,35 +13,53 @@ struct aiScene;
 namespace LumiCore
 {
 
-  class Model
+  class ModelSerializer
   {
+  public:
+    ModelSerializer() = default;
+    std::pair<bool, ModelData> LoadModel(const std::string& path, Resources::AssetManagers& resources);
+
+  private:
+    bool ProccessNode(aiNode* node, const aiScene* scene, Resources::AssetManagers& resources, ModelData& model);
+    Mesh ProcessMesh(aiMesh* mesh, const aiScene* scene, Resources::AssetManagers& resources, ModelData& model);
+
+    std::pair<bool, ModelData> AssLoader(const std::string& path, Resources::AssetManagers& resources,
+                                         ModelData& model);
+    std::pair<bool, ModelData> CustomLoader(const std::string& path, Resources::AssetManagers& resources,
+                                            ModelData& model);
+
+    std::vector<Texture> LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
+                                              Resources::AssetManagers& resources, ModelData& model);
+
+    void GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
+                                Resources::AssetManagers& resources);
+
+    std::pair<bool, ModelData> HotReloadShaderProgram(const ModelData& data, Resources::AssetManagers& resources);
+  };
+
+  struct ModelData
+  {
+    bool Valid{false};
+
+    std::vector<Mesh> Meshes;
+
+    std::time_t LastUpdated;
+    std::string PathToModel;
+    std::string FileName;
+    bool IsDirty{false};
+  };
+
+  struct Model
+  {
+  private:
+    ModelData m_data;
+
   public:
     Model(const std::string& path, Resources::AssetManagers& resources);
 
     void Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture);
 
     bool IsValid() const;
-
-  private:
-    std::vector<Mesh> m_meshes;
-    std::string m_directory;
-
-    void SaveInputedMesh(const std::vector<Vertex>& vertecies, const std::vector<unsigned int>& indices,
-                         const std::vector<Texture>& textures);
-
-
-    void LoadModel(const std::string& path, Resources::AssetManagers& resources);
-    void ProccessNode(aiNode* node, const aiScene* scene, Resources::AssetManagers& resources);
-    Mesh ProcessMesh(aiMesh* mesh, const aiScene* scene, Resources::AssetManagers& resources);
-
-    void AssLoader(const std::string& path, Resources::AssetManagers& resources);
-    void CustomLoader(const std::string& path, Resources::AssetManagers& resources);
-
-    std::vector<Texture> LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
-                                              Resources::AssetManagers& resources);
-
-    void GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
-                                Resources::AssetManagers& resources);
   };
 
 } // namespace LumiCore

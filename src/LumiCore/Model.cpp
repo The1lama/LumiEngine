@@ -17,45 +17,36 @@
 #include <filesystem>
 #include <format>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace LumiCore
 {
 
-  Model::Model(const std::string& path, Resources::AssetManagers& resources)
-  {
-    LoadModel(path, resources);
-  }
-
-  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture)
-  {
-    for (auto& mesh : m_meshes)
-    {
-      mesh.Render(shaderManager, overrideTexture);
-    }
-  }
-
-  bool Model::IsValid() const
-  {
-    return !m_meshes.empty();
-  }
-
-  void Model::LoadModel(const std::string& path, Resources::AssetManagers& resources)
+  std::pair<bool, ModelData> ModelSerializer::LoadModel(const std::string& path, Resources::AssetManagers& resources)
   {
     if (!LumiCore::Utility::IsValidFile(path, LumiEngine::ValidObjectFileExtentsions))
     {
       LOG_WARNING("File {} is not valid", path);
-      return;
+      return std::make_pair(false, ModelData());
     };
 
     LOG_INFO("Generating model: {}", path);
 
-    if (LumiEngine::useCustomObjectLoader) CustomLoader(path, resources);
-    else AssLoader(path, resources);
+    ModelData model;
+    Utility::SplitPathToTreeAndFile(path, model.PathToModel, model.FileName);
+
+    LOG_DEBUG("Object {} has file path {} ", model.FileName, path);
+    model.LastUpdated = Utility::GetFileModifiedDateTime(path);
+
+    if (LumiEngine::useCustomObjectLoader) return CustomLoader(path, resources, model);
+    return AssLoader(path, resources, model);
   }
 
+#pragma region ModelSerializer
 
-  void Model::ProccessNode(aiNode* node, const aiScene* scene, Resources::AssetManagers& resources)
+  bool ModelSerializer::ProccessNode(aiNode* node, const aiScene* scene, Resources::AssetManagers& resources,
+                                     ModelData& model)
   {
 
     // Process all the different meshes the model has, and adds them to a list that we can use for rendering out the
@@ -63,18 +54,20 @@ namespace LumiCore
     for (unsigned int i = 0; i < node->mNumMeshes; ++i)
     {
       aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
-      m_meshes.push_back(ProcessMesh(mesh, scene, resources));
+      model.Meshes.push_back(ProcessMesh(mesh, scene, resources, model));
     }
 
     // Then we check if this node has any children and process them also
 
     for (unsigned int i = 0; i < node->mNumChildren; ++i)
     {
-      ProccessNode(node->mChildren[i], scene, resources);
+      ProccessNode(node->mChildren[i], scene, resources, model);
     }
+    return true;
   }
 
-  Mesh Model::ProcessMesh(aiMesh* mesh, const aiScene* scene, Resources::AssetManagers& resources)
+  Mesh ModelSerializer::ProcessMesh(aiMesh* mesh, const aiScene* scene, Resources::AssetManagers& resources,
+                                    ModelData& model)
   {
     std::vector<Vertex> vertecies;
     std::vector<unsigned int> indices;
@@ -113,13 +106,16 @@ namespace LumiCore
     {
       aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
 
-      std::vector<Texture> diffuseMaps = LoadMaterialTextures(material, aiTextureType_DIFFUSE, "diffuse", resources);
+      std::vector<Texture> diffuseMaps =
+          LoadMaterialTextures(material, aiTextureType_DIFFUSE, "diffuse", resources, model);
       textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
 
-      std::vector<Texture> specularMaps = LoadMaterialTextures(material, aiTextureType_SPECULAR, "specular", resources);
+      std::vector<Texture> specularMaps =
+          LoadMaterialTextures(material, aiTextureType_SPECULAR, "specular", resources, model);
       textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
 
-      std::vector<Texture> normalMaps = LoadMaterialTextures(material, aiTextureType_NORMALS, "normal", resources);
+      std::vector<Texture> normalMaps =
+          LoadMaterialTextures(material, aiTextureType_NORMALS, "normal", resources, model);
       textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
     }
 
@@ -127,7 +123,8 @@ namespace LumiCore
     return LumiCore3D::GenMesh(vertecies, indices, textures);
   }
 
-  void Model::AssLoader(const std::string& path, Resources::AssetManagers& resources)
+  std::pair<bool, ModelData> ModelSerializer::AssLoader(const std::string& path, Resources::AssetManagers& resources,
+                                                        ModelData& model)
   {
     Assimp::Importer importer;
 
@@ -140,17 +137,16 @@ namespace LumiCore
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
       LOG_CRITICAL("ASSIMP could not generate model: {}", importer.GetErrorString());
-      return;
+      return std::make_pair(false, std::move(model));
     }
 
-    m_directory = path.substr(0, path.find_last_of('/'));
-
-    m_meshes.reserve(scene->mNumMeshes);
-
-    ProccessNode(scene->mRootNode, scene, resources);
+    model.Meshes.reserve(scene->mNumMeshes);
+    model.Valid = ProccessNode(scene->mRootNode, scene, resources, model);
+    return std::make_pair(model.Valid, std::move(model));
   }
 
-  void Model::CustomLoader(const std::string& path, Resources::AssetManagers& resources)
+  std::pair<bool, ModelData> ModelSerializer::CustomLoader(const std::string& path, Resources::AssetManagers& resources,
+                                                           ModelData& model)
   {
     std::vector<glm::vec3> tempPositions;
     std::vector<glm::vec3> tempNormals;
@@ -164,7 +160,7 @@ namespace LumiCore
     if (!file.is_open())
     {
       LOG_CRITICAL("Failed to open OBJ file: {}", path);
-      return;
+      return std::make_pair(false, std::move(model));
     }
 
     // this will read the line in the file, line by line
@@ -287,19 +283,14 @@ namespace LumiCore
 
     } // while
 
-    // LOG_INFO(std::format("Position   amount: {}", temp_positions.size()));
-    // LOG_INFO(std::format("Normal     amount: {}", temp_normals.size()));
-    // LOG_INFO(std::format("UVs        amount: {}", temp_uvs.size()));
-
-    // LOG_INFO(std::format("Vertexes   amount: {}", vertices.size()));
-    // LOG_INFO(std::format("Indices    amount: {}", indices.size()));
-
     // Returns a finished created mesh for the model
-    m_meshes.push_back(LumiCore3D::GenMesh(vertecies, indices, textures));
+    model.Meshes.push_back(LumiCore3D::GenMesh(vertecies, indices, textures));
+    model.Valid = !model.Meshes.empty();
+    return std::make_pair(true, std::move(model));
   }
 
-  std::vector<Texture> Model::LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
-                                                   Resources::AssetManagers& resources)
+  std::vector<Texture> ModelSerializer::LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
+                                                             Resources::AssetManagers& resources, ModelData& model)
   {
     std::vector<Texture> textures;
 
@@ -311,7 +302,7 @@ namespace LumiCore
         aiString str;
         aiReturn result = mat->GetTexture(type, i, &str);
 
-        std::string texturePath = m_directory + '/' + str.C_Str();
+        std::string texturePath = model.PathToModel + '/' + str.C_Str();
 
         const bool isMissingTexture =
             (result != AI_SUCCESS) || (!std::filesystem::exists(std::filesystem::path(texturePath)));
@@ -326,7 +317,7 @@ namespace LumiCore
         else if (!resources.Textures.Contains(texturePath))
         {
           Texture texture;
-          texture.Id = LumiCore::Utility::GenerateTexture(str.C_Str(), m_directory); // Generate texture
+          texture.Id = LumiCore::Utility::GenerateTexture(str.C_Str(), model.PathToModel); // Generate texture
           texture.Type = typeName;
           texture.Path = str.C_Str();
           resources.Textures.Create(texturePath, texture);
@@ -345,8 +336,8 @@ namespace LumiCore
 
     return textures;
   }
-  void Model::GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
-                                     Resources::AssetManagers& resources)
+  void ModelSerializer::GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
+                                               Resources::AssetManagers& resources)
   {
     const std::string fallbackDiffuseTexture = "assets/textures/MissingTexture.png";
 
@@ -363,5 +354,66 @@ namespace LumiCore
       }
     }
   }
+
+  std::pair<bool, ModelData> ModelSerializer::HotReloadShaderProgram(const ModelData& data,
+                                                                     Resources::AssetManagers& resources)
+  {
+    auto [valid, model] = LoadModel(data.PathToModel, resources);
+    // This need chaning, we need to ether just return this LoadModel and
+    // change out the modeldata in the function that calls this function OR
+    // change out the modeldata in this functions, by passing in a reference to the model class
+    //
+    // By change out I mean that we need to clean up the meshes and then change out the
+    // private member variable m_data inside the model struct;
+    //
+    //
+    // Create new mesh
+    //
+    // Check if all went well
+    //
+    // if it did delete the old one and replace the new one
+    //
+    // else Log error and use old file
+    return false;
+  }
+
+#pragma endregion // ModelSerializer
+
+  ////////////////
+  ////  MODEL ////
+  ////////////////
+
+  Model::Model(const std::string& path, Resources::AssetManagers& resources)
+  {
+    ModelSerializer makeModel;
+    auto [valid, model] = makeModel.LoadModel(path, resources);
+    if (valid) m_data = std::move(model);
+  }
+
+  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture)
+  {
+    // Do the hot reloading here if is dirty
+    if (!m_data.Valid) return;
+    {
+      auto lastUpdatedVert = Utility::GetFileModifiedDateTime(m_data.PathToModel + m_data.FileName);
+      m_data.IsDirty = m_data.IsDirty || m_data.LastUpdated != lastUpdatedVert;
+      if (m_data.IsDirty)
+      {
+        LOG_WARNING("Model {} is dirty, we need to reload it...", m_data.FileName);
+        // HotReloadShaderProgram(programName, program);
+      }
+    }
+
+    for (auto& mesh : m_data.Meshes)
+    {
+      mesh.Render(shaderManager, overrideTexture);
+    }
+  }
+
+  bool Model::IsValid() const
+  {
+    return m_data.Valid;
+  }
+
 
 } // namespace LumiCore
