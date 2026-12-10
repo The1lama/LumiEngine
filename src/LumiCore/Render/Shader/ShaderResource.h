@@ -79,7 +79,6 @@ namespace LumiCore::Shaders
 
     bool HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program);
 
-    GLint GetUniformLocation(const std::string& uniformName);
 
     ShaderComponent& CreateShaderComponent(const GLenum shaderType, const std::string& sourceData,
                                            const std::string& path);
@@ -91,6 +90,10 @@ namespace LumiCore::Shaders
                              const std::string& fragmentFileName);
 
     const ShaderComponent& GetShaderComponent(const std::string& component) const;
+
+    std::pair<bool, GLint> GetUniformLocation(const std::string& uniformName);
+
+    void UpdateProgramUniforms(ShaderProgram& prog);
   };
 
 } // namespace LumiCore::Shaders

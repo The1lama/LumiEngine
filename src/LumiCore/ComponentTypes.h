@@ -258,7 +258,7 @@ namespace LumiCore
   {
     unsigned int Id = 0;
     std::string Type = "diffuse";
-    std::string Path;
+    std::string Path = "assets/textures/MissingTexture.png";
 
     Texture() = default;
     Texture(const std::string& filePath, Resources::AssetManagers& /*unused*/)
