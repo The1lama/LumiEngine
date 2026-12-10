@@ -1,15 +1,15 @@
 #include "SceneSerializer.h"
 
-#include "../ECS/EcsFacade.h"
-#include "../Scene/Scene.h"
-#include "../logger/Logger.h"
+#include "../../ECS/EcsFacade.h"
+#include "../../Scene/Scene.h"
+#include "../../logger/Logger.h"
 
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 
-namespace LumiCore::Utility::Scene
+namespace LumiCore::Utility::Serializer
 {
   using ::LumiCore::Scene::Scene;
   using nlohmann::json;
@@ -314,4 +314,4 @@ namespace LumiCore::Utility::Scene
     } // for loop
     return true;
   }
-} // namespace LumiCore::Utility::Scene
+} // namespace LumiCore::Utility::Serializer

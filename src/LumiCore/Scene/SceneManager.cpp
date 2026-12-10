@@ -6,7 +6,7 @@
 
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
-#include "../Utility/SceneSerializer.h"
+#include "../Utility/Serializer/SceneSerializer.h"
 
 #include "Objects.h"
 #include "Scene.h"
