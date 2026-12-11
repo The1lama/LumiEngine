@@ -73,7 +73,7 @@ namespace LumiCore::Assets
   {
     std::vector<Vertex> vertecies;
     std::vector<unsigned int> indices;
-    std::vector<Texture> textures;
+    std::vector<std::string> textures;
 
     // Generate Vertexes
     for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
@@ -108,15 +108,15 @@ namespace LumiCore::Assets
     {
       aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
 
-      std::vector<Texture> diffuseMaps =
+      std::vector<std::string> diffuseMaps =
           LoadMaterialTextures(material, aiTextureType_DIFFUSE, "diffuse", resources, model);
       textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
 
-      std::vector<Texture> specularMaps =
+      std::vector<std::string> specularMaps =
           LoadMaterialTextures(material, aiTextureType_SPECULAR, "specular", resources, model);
       textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
 
-      std::vector<Texture> normalMaps =
+      std::vector<std::string> normalMaps =
           LoadMaterialTextures(material, aiTextureType_NORMALS, "normal", resources, model);
       textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
     }
@@ -156,7 +156,7 @@ namespace LumiCore::Assets
 
     std::vector<Vertex> vertecies;
     std::vector<unsigned int> indices;
-    std::vector<Texture> textures;
+    std::vector<std::string> textures;
 
     std::ifstream file(path);
     if (!file.is_open())
@@ -291,10 +291,11 @@ namespace LumiCore::Assets
     return std::make_pair(true, std::move(model));
   }
 
-  std::vector<Texture> ModelSerializer::LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
-                                                             Resources::AssetManagers& resources, ModelData& model)
+  std::vector<std::string> ModelSerializer::LoadMaterialTextures(aiMaterial* mat, aiTextureType type,
+                                                                 std::string typeName,
+                                                                 Resources::AssetManagers& resources, ModelData& model)
   {
-    std::vector<Texture> textures;
+    std::vector<std::string> textures;
 
     const unsigned int textureAmount = mat->GetTextureCount(type);
     if (textureAmount > 0)
@@ -324,7 +325,7 @@ namespace LumiCore::Assets
           resources.Textures.Create(texturePath, texture);
         }
 
-        textures.push_back(resources.Textures.Get(texturePath, resources));
+        textures.push_back(texturePath);
       }
     }
     else
@@ -332,7 +333,7 @@ namespace LumiCore::Assets
       std::string texturePath;
 
       GenerateDefaultTexture(type, typeName, texturePath, resources);
-      textures.push_back(resources.Textures.Get(texturePath, resources));
+      textures.push_back(texturePath);
     }
 
     return textures;
@@ -395,7 +396,7 @@ namespace LumiCore::Assets
     if (valid) m_data = std::move(model);
   }
 
-  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture,
+  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, std::string& overrideTexture,
                    Resources::AssetManagers& resources)
   {
     // Do the hot reloading here if is dirty
@@ -413,7 +414,7 @@ namespace LumiCore::Assets
 
     for (auto& mesh : m_data.Meshes)
     {
-      mesh.Render(shaderManager, overrideTexture);
+      mesh.Render(shaderManager, overrideTexture, resources);
     }
   }
 

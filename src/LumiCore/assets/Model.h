@@ -30,8 +30,8 @@ namespace LumiCore::Assets
     std::pair<bool, ModelData> CustomLoader(const std::string& path, Resources::AssetManagers& resources,
                                             ModelData& model);
 
-    std::vector<Texture> LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
-                                              Resources::AssetManagers& resources, ModelData& model);
+    std::vector<std::string> LoadMaterialTextures(aiMaterial* mat, aiTextureType type, std::string typeName,
+                                                  Resources::AssetManagers& resources, ModelData& model);
 
     void GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
                                 Resources::AssetManagers& resources);
@@ -57,7 +57,7 @@ namespace LumiCore::Assets
   public:
     Model(const std::string& path, Resources::AssetManagers& resources);
 
-    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture,
+    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, std::string& overrideTexture,
               Resources::AssetManagers& resources);
 
     bool IsValid() const;

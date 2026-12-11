@@ -1,9 +1,10 @@
 #include "Mesh.h"
 
-#include "../ComponentTypes.h"
 #include "../Render/Shader/ShaderResource.h"
+#include "../ResourceManager.h"
 #include "../logger/Logger.h"
 #include "Texture.h"
+
 #include <cstddef>
 #include <format>
 #include <string>
@@ -110,7 +111,8 @@ namespace LumiCore::Assets
   }
 
 
-  void Mesh::Render(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture)
+  void Mesh::Render(LumiCore::Shaders::ShaderManager& shaderManager, std::string& overrideTexturePath,
+                    Resources::AssetManagers& resources)
   {
     if (!IsFunctional())
     {
@@ -129,12 +131,14 @@ namespace LumiCore::Assets
     // If the override Texture is not set, i.e. default, then use default textures
     // that got loaded in with assimp
 
-    TextureData overrideData = overrideTexture.GetData();
 
-    if (overrideData.Id != 0)
+    if (!overrideTexturePath.empty())
     {
+      auto& tex = resources.Textures.Get(overrideTexturePath, resources);
+
       glActiveTexture(GL_TEXTURE0 + textureUnit);
-      glBindTexture(GL_TEXTURE_2D, overrideData.Id);
+      glBindTexture(GL_TEXTURE_2D, tex.GetData().Id);
+
       shaderManager.SetIntUniform("u_Texture_diffuse1", static_cast<int>(textureUnit));
       ++diffuseNr;
       ++textureUnit;
@@ -149,7 +153,8 @@ namespace LumiCore::Assets
         // inside, i.e. hypotheticla we can increment the texture slot up to 31
 
         std::string number;
-        std::string name = m_textures[i].GetData().Type;
+        auto& tex = resources.Textures.Get(m_textures[i], resources);
+        std::string name = tex.GetData().Type;
 
         if (name == "diffuse") number = std::to_string(diffuseNr++);
         else if (name == "specular") number = std::to_string(specularNr++);
@@ -157,7 +162,7 @@ namespace LumiCore::Assets
         else continue;
 
         glActiveTexture(GL_TEXTURE0 + textureUnit);
-        glBindTexture(GL_TEXTURE_2D, m_textures[i].GetData().Id);
+        glBindTexture(GL_TEXTURE_2D, tex.GetData().Id);
         shaderManager.SetIntUniform(("u_Texture_" + name + number), static_cast<int>(textureUnit));
         ++textureUnit;
       }

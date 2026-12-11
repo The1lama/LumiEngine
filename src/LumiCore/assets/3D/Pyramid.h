@@ -1,8 +1,6 @@
 #pragma once
 
-#include "../assets/Mesh.h"
-#include "../assets/Texture.h"
-#include <vector>
+#include "../Mesh.h"
 
 namespace LumiCore3D
 {
@@ -10,10 +8,10 @@ namespace LumiCore3D
   class Pyramid : public LumiCore::Assets::Mesh
   {
   public:
-    Pyramid(const std::vector<LumiCore::Assets::Texture> textures) : Mesh(GenerateMeshData(textures), GL_TRIANGLES) {};
+    Pyramid(const std::vector<std::string> textures) : Mesh(GenerateMeshData(textures), GL_TRIANGLES) {};
 
   private:
-    static inline LumiCore::Assets::MeshData GenerateMeshData(const std::vector<LumiCore::Assets::Texture> textures)
+    static inline LumiCore::Assets::MeshData GenerateMeshData(const std::vector<std::string> textures)
     {
       LumiCore::Assets::MeshData data;
 

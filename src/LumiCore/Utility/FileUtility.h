@@ -104,15 +104,19 @@ namespace LumiCore::Utility
   {
     stbi_set_flip_vertically_on_load(true);
 
-    unsigned int id;
-    int width, height, channels;
-    // generate texture object
-    glGenTextures(1, &id);
+    unsigned int id{0};
+    int width;
+    int height;
+    int channels;
+
 
     // load the texture data
     unsigned char* data = stbi_load(filePath.c_str(), &width, &height, &channels, 0);
     if (data)
     {
+      // generate texture object
+      glGenTextures(1, &id);
+
       GLenum format;
       if (channels == 1) // Gray sacle
         format = GL_RED;

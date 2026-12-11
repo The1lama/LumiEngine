@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../assets/Mesh.h"
-#include "../assets/Texture.h"
+#include "../Mesh.h"
+#include "../Texture.h"
 
 namespace LumiCore2D
 {

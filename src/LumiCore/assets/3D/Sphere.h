@@ -1,8 +1,7 @@
 #pragma once
 
-#include "../assets/Mesh.h"
-#include "../assets/Texture.h"
-#include "../logger/Logger.h"
+#include "../../logger/Logger.h"
+#include "../Mesh.h"
 
 #include "glm/ext/scalar_constants.hpp"
 #include "glm/trigonometric.hpp"
@@ -14,15 +13,15 @@ namespace LumiCore3D
   class Sphere : public LumiCore::Assets::Mesh
   {
   public:
-    Sphere(const int rings, const int slices, const std::vector<LumiCore::Assets::Texture> textures) :
+    Sphere(const int rings, const int slices, const std::vector<std::string> textures) :
         LumiCore::Assets::Mesh(GenerateMeshData(rings, slices, textures), GL_TRIANGLES) {};
 
-    Sphere(const std::vector<LumiCore::Assets::Texture> textures) :
+    Sphere(const std::vector<std::string> textures) :
         LumiCore::Assets::Mesh(GenerateMeshData(50, 55, textures), GL_TRIANGLES) {};
 
   private:
     static inline LumiCore::Assets::MeshData GenerateMeshData(const int rings, const int slices,
-                                                              const std::vector<LumiCore::Assets::Texture> textures)
+                                                              const std::vector<std::string> textures)
     {
       LumiCore::Assets::MeshData data;
 

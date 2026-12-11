@@ -1,7 +1,8 @@
 #pragma once
 
-#include "../assets/Mesh.h"
-#include "../assets/Texture.h"
+#include "../Mesh.h"
+
+#include "glad/glad.h"
 
 namespace LumiCore3D
 {
@@ -10,13 +11,13 @@ namespace LumiCore3D
 
   public:
     GenMesh(const std::vector<LumiCore::Assets::Vertex>& vertecies, const std::vector<unsigned int>& indices,
-            const std::vector<LumiCore::Assets::Texture>& textures) :
+            const std::vector<std::string>& textures) :
         Mesh(GenerateMeshData(vertecies, indices, textures), GL_TRIANGLES) {};
 
   private:
     static inline LumiCore::Assets::MeshData GenerateMeshData(const std::vector<LumiCore::Assets::Vertex>& vert,
                                                               const std::vector<unsigned int>& indeces,
-                                                              const std::vector<LumiCore::Assets::Texture>& textures)
+                                                              const std::vector<std::string>& textures)
     {
       LumiCore::Assets::MeshData data;
 

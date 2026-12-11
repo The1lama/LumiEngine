@@ -26,6 +26,8 @@ namespace LumiCore::Assets
   private:
     TextureData m_data;
 
+    bool HotReload();
+
   public:
     TextureData& GetData();
 

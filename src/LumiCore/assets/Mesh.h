@@ -5,6 +5,7 @@
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+#include <string>
 #include <vector>
 
 namespace LumiCore::Assets
@@ -27,7 +28,7 @@ namespace LumiCore::Assets
   {
     std::vector<Vertex> Vertecies;
     std::vector<unsigned int> Indices;
-    std::vector<Texture> Textures;
+    std::vector<std::string> Textures;
   };
 
   class Mesh
@@ -46,7 +47,8 @@ namespace LumiCore::Assets
 
     bool IsValid() const;
 
-    virtual void Render(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture);
+    virtual void Render(LumiCore::Shaders::ShaderManager& shaderManager, std::string& overrideTexturePath,
+                        Resources::AssetManagers& resources);
     virtual void Release();
 
   protected:
@@ -54,7 +56,7 @@ namespace LumiCore::Assets
 
 
     std::vector<unsigned int> m_indicies;
-    std::vector<Texture> m_textures;
+    std::vector<std::string> m_textures;
 
     GLenum m_renderType;
 
