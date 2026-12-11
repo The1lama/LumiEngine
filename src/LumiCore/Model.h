@@ -19,6 +19,8 @@ namespace LumiCore
     ModelSerializer() = default;
     std::pair<bool, ModelData> LoadModel(const std::string& path, Resources::AssetManagers& resources);
 
+    bool HotReloadShaderProgram(Model& model, Resources::AssetManagers& resources);
+
   private:
     bool ProccessNode(aiNode* node, const aiScene* scene, Resources::AssetManagers& resources, ModelData& model);
     Mesh ProcessMesh(aiMesh* mesh, const aiScene* scene, Resources::AssetManagers& resources, ModelData& model);
@@ -33,8 +35,6 @@ namespace LumiCore
 
     void GenerateDefaultTexture(const aiTextureType type, const std::string& typeName, std::string& path,
                                 Resources::AssetManagers& resources);
-
-    std::pair<bool, ModelData> HotReloadShaderProgram(const ModelData& data, Resources::AssetManagers& resources);
   };
 
   struct ModelData
@@ -57,9 +57,12 @@ namespace LumiCore
   public:
     Model(const std::string& path, Resources::AssetManagers& resources);
 
-    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture);
+    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture,
+              Resources::AssetManagers& resources);
 
     bool IsValid() const;
+
+    friend class ModelSerializer;
   };
 
 } // namespace LumiCore

@@ -355,26 +355,32 @@ namespace LumiCore
     }
   }
 
-  std::pair<bool, ModelData> ModelSerializer::HotReloadShaderProgram(const ModelData& data,
-                                                                     Resources::AssetManagers& resources)
+  bool ModelSerializer::HotReloadShaderProgram(Model& model, Resources::AssetManagers& resources)
   {
-    auto [valid, model] = LoadModel(data.PathToModel, resources);
     // This need chaning, we need to ether just return this LoadModel and
     // change out the modeldata in the function that calls this function OR
     // change out the modeldata in this functions, by passing in a reference to the model class
-    //
+
+    auto [valid, data] = LoadModel(model.m_data.PathToModel + model.m_data.FileName, resources);
+
     // By change out I mean that we need to clean up the meshes and then change out the
     // private member variable m_data inside the model struct;
-    //
-    //
-    // Create new mesh
-    //
-    // Check if all went well
+
     //
     // if it did delete the old one and replace the new one
-    //
-    // else Log error and use old file
-    return false;
+    if (!valid)
+    {
+      LOG_ERROR("Could not hot reload file {}. Using old file for know.",
+                model.m_data.PathToModel + model.m_data.FileName);
+      return false;
+    }
+
+    // clean up the old mesh data
+    model.m_data.Meshes.clear();
+
+    // switch out the new one
+    model.m_data = std::move(data);
+    return true;
   }
 
 #pragma endregion // ModelSerializer
@@ -390,7 +396,8 @@ namespace LumiCore
     if (valid) m_data = std::move(model);
   }
 
-  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture)
+  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture,
+                   Resources::AssetManagers& resources)
   {
     // Do the hot reloading here if is dirty
     if (!m_data.Valid) return;
@@ -400,7 +407,8 @@ namespace LumiCore
       if (m_data.IsDirty)
       {
         LOG_WARNING("Model {} is dirty, we need to reload it...", m_data.FileName);
-        // HotReloadShaderProgram(programName, program);
+        ModelSerializer newModel;
+        newModel.HotReloadShaderProgram(*this, resources);
       }
     }
 

@@ -51,7 +51,7 @@ namespace LumiCore::ECS::Systems
       // Get model from resource manager
       auto& model = resources.Models.Get(modelComponent.ModelPath, resources);
 
-      model.Draw(shaderManager, texture);
+      model.Draw(shaderManager, texture, resources);
     }
   }
 
