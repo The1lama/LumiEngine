@@ -14,8 +14,10 @@ namespace LumiCore::ECS::Systems
     for (int i = 0; i < players.size(); ++i)
     {
       PlayerStuff::Player* player = players[i].get();
-      PlayerStuff::PlayerActions& action = player->Action;
       LumiCore::Camera& camera = player->Camera;
+
+      // Inside this function we are ether getting current player action, or the replayed history of player action
+      const PlayerStuff::PlayerActions& action = player->GetCurrentAction();
 
       Transform& transform = ecs->GetComponent<Transform>(player->EntityId);
 

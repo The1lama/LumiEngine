@@ -8,7 +8,7 @@ namespace PlayerStuff
 {
   struct Player;
   struct PlayerActions;
-
+  struct PlayerActionHistory;
 } // namespace PlayerStuff
 
 namespace Editor

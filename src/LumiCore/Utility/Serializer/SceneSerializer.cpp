@@ -139,7 +139,7 @@ namespace LumiCore::Utility::Serializer
     json spawnPoints = json::array();
     for (const auto& transform : scene.SpawnPoints)
     {
-      spawnPoints.push_back(transform.SerializeComponent());
+      spawnPoints.push_back(transform.Serialize());
     }
 
     json entities = json::array();
@@ -158,7 +158,7 @@ namespace LumiCore::Utility::Serializer
         {"version", 2},
         {"scene_name", scene.SceneName},
         {"spawn_transforms", spawnPoints},
-        {"goal_transform", scene.GoalPosition.SerializeComponent()},
+        {"goal_transform", scene.GoalPosition.Serialize()},
         {"entities", entities},
     };
   }

@@ -269,7 +269,7 @@ namespace LumiCore::ECS
                                         const nlohmann::json& data) -> ComponentType
       {
         T component{};
-        component.DeserializeJson(data);
+        component.Deserialize(data);
         manager.AddComponent<T>(entity, std::move(component));
         return assignedType;
       };

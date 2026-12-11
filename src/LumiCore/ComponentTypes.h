@@ -1,10 +1,10 @@
 #pragma once
 
 #include "ECS/EcsFacade.h"
+#include "Interfaces/Serializer.h"
 #include "LumiCore.fwd.h"
 #include "Utility/FileUtility.h"
 #include "Utility/JsonUtility.h"
-#include "Utility/Utility.h"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include "imgui.h"
@@ -22,7 +22,7 @@ namespace LumiCore
 {
   using json = nlohmann::json;
 
-  class BaseComponent
+  class BaseComponent : public Interface::ISerializable
   {
   protected:
     static constexpr float sliderSpeed = 0.2f;
@@ -30,11 +30,7 @@ namespace LumiCore
   public:
     ~BaseComponent() = default;
 
-
     virtual void DrawInspector() = 0;
-
-    virtual void DeserializeJson(const json& json) = 0;
-    virtual const json SerializeComponent() const = 0;
   };
 
   class Transform : public BaseComponent
@@ -44,7 +40,7 @@ namespace LumiCore
         Position(position), Rotation(rotation), Scale(scale), Name(name) {};
     Transform(const json& data)
     {
-      DeserializeJson(data);
+      Deserialize(data);
     };
     Transform() = default;
 
@@ -65,7 +61,7 @@ namespace LumiCore
       ImGui::DragFloat3("Scale", glm::value_ptr(Scale), sliderSpeed, 0.0f, 0.0f);
     }
 
-    void DeserializeJson(const json& data) override
+    void Deserialize(const json& data) override
     {
       Name = data["entity_name"];
       if (data.contains("position") && data["position"].is_array())
@@ -82,7 +78,7 @@ namespace LumiCore
       }
     };
 
-    const json SerializeComponent() const override
+    const json Serialize() const override
     {
       return json{
           {"entity_name", Name},
@@ -126,7 +122,7 @@ namespace LumiCore
     ModelComponent() = default;
     ModelComponent(const json& data)
     {
-      DeserializeJson(data);
+      Deserialize(data);
     };
 
     std::string ModelPath;
@@ -212,7 +208,7 @@ namespace LumiCore
       }
     }
 
-    void DeserializeJson(const json& data) override
+    void Deserialize(const json& data) override
     {
       std::string overrideTexture = "---";
       if (data.contains("texture_path") && !data["texture_path"].is_null())
@@ -222,7 +218,7 @@ namespace LumiCore
       TexturePath = overrideTexture;
     }
 
-    const json SerializeComponent() const override
+    const json Serialize() const override
     {
       return json{
           {"model_path", ModelPath},
@@ -245,9 +241,9 @@ namespace LumiCore
       ImGui::Text("Player index: %i", Id);
     }
 
-    void DeserializeJson(const json& data) override {}
+    void Deserialize(const json& data) override {}
 
-    const json SerializeComponent() const override
+    const json Serialize() const override
     {
       return json{nullptr};
     }
