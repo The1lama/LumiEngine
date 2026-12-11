@@ -1,15 +1,17 @@
 #include "Model.h"
 
+#include "../ComponentTypes.h"
+#include "../EngineSettings.h"
+#include "../Render/Shader/ShaderResource.h"
+#include "../ResourceManager.h"
+#include "../logger/Logger.h"
 #include "3D/GeneratedMesh.h"
-#include "ComponentTypes.h"
-#include "EngineSettings.h"
-#include "Render/Shader/ShaderResource.h"
-#include "ResourceManager.h"
+#include "Texture.h"
+
 #include "assimp/material.h"
 #include "assimp/types.h"
 #include "glm/ext/vector_float2.hpp"
 #include "glm/ext/vector_float3.hpp"
-#include "logger/Logger.h"
 
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
@@ -20,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace LumiCore
+namespace LumiCore::Assets
 {
 
   std::pair<bool, ModelData> ModelSerializer::LoadModel(const std::string& path, Resources::AssetManagers& resources)
@@ -241,7 +243,7 @@ namespace LumiCore
           const int uvIndex = std::stoi(values[1]) - 1;
           const int normIndex = std::stoi(values[2]) - 1;
 
-          const LumiCore::Vertex vertex{tempPositions[posIndex], tempNormals[normIndex], tempUvs[uvIndex]};
+          const LumiCore::Assets::Vertex vertex{tempPositions[posIndex], tempNormals[normIndex], tempUvs[uvIndex]};
           vertecies.push_back(vertex);
         }
 
@@ -317,9 +319,8 @@ namespace LumiCore
         else if (!resources.Textures.Contains(texturePath))
         {
           Texture texture;
-          texture.Id = LumiCore::Utility::GenerateTexture(str.C_Str(), model.PathToModel); // Generate texture
-          texture.Type = typeName;
-          texture.Path = str.C_Str();
+          texture.GetData() = std::move(Utility::CreateTextureData(texturePath, typeName));
+
           resources.Textures.Create(texturePath, texture);
         }
 
@@ -347,9 +348,7 @@ namespace LumiCore
       if (!resources.Textures.Contains(path))
       {
         Texture texture;
-        texture.Id = LumiCore::Utility::GenerateTexture(path); // Generate texture
-        texture.Type = typeName;
-        texture.Path = path;
+        texture.GetData() = std::move(Utility::CreateTextureData(path, typeName));
         resources.Textures.Create(path, texture);
       }
     }
@@ -396,7 +395,7 @@ namespace LumiCore
     if (valid) m_data = std::move(model);
   }
 
-  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture,
+  void Model::Draw(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture,
                    Resources::AssetManagers& resources)
   {
     // Do the hot reloading here if is dirty
@@ -424,4 +423,4 @@ namespace LumiCore
   }
 
 
-} // namespace LumiCore
+} // namespace LumiCore::Assets

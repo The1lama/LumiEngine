@@ -11,12 +11,12 @@
 #include "LumiCore/ECS/Systems/RenderSystem.h"
 #include "LumiCore/EngineSettings.h"
 #include "LumiCore/InputSystem/InputSystem.h"
-#include "LumiCore/Model.h" // This need to be here, else line with reinterpet_cast, a conversion from unsigned int to void* craches
 #include "LumiCore/Render/Shader/Shader.h"
 #include "LumiCore/ResourceManager.h"
 #include "LumiCore/Scene/Objects.h"
 #include "LumiCore/Scene/Scene.h"
 #include "LumiCore/Scene/SceneManager.h"
+#include "LumiCore/assets/Model.h" / This need to be here, else line with reinterpet_cast, a conversion from unsigned int to void* craches
 #include "LumiCore/logger/Logger.h"
 
 #include <GLFW/glfw3.h>

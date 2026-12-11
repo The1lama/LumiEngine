@@ -254,18 +254,4 @@ namespace LumiCore
   };
   LUMI_REGISTER_COMPONENT(PlayerComponent);
 
-  struct Texture
-  {
-    unsigned int Id = 0;
-    std::string Type = "diffuse";
-    std::string Path = "assets/textures/MissingTexture.png";
-
-    Texture() = default;
-    Texture(const std::string& filePath, Resources::AssetManagers& /*unused*/)
-    {
-      Path = filePath;
-      if (!filePath.empty()) Id = Utility::GenerateTexture(filePath);
-    }
-  };
-
 } // namespace LumiCore

@@ -85,8 +85,8 @@ namespace LumiCore::Resources
 
   struct AssetManagers
   {
-    Resources::ResourceManager<Texture> Textures;
-    Resources::ResourceManager<Model> Models;
+    Resources::ResourceManager<Assets::Texture> Textures;
+    Resources::ResourceManager<Assets::Model> Models;
   };
 
 } // namespace LumiCore::Resources

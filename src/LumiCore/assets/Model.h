@@ -1,6 +1,6 @@
 #pragma once
 
-#include "LumiCore.fwd.h"
+#include "../LumiCore.fwd.h"
 #include "Mesh.h"
 #include "assimp/material.h"
 
@@ -10,14 +10,14 @@ struct aiNode;
 struct aiMesh;
 struct aiScene;
 
-namespace LumiCore
+namespace LumiCore::Assets
 {
 
   class ModelSerializer
   {
   public:
     ModelSerializer() = default;
-    std::pair<bool, ModelData> LoadModel(const std::string& path, Resources::AssetManagers& resources);
+    std::pair<bool, Assets::ModelData> LoadModel(const std::string& path, Resources::AssetManagers& resources);
 
     bool HotReloadShaderProgram(Model& model, Resources::AssetManagers& resources);
 
@@ -57,7 +57,7 @@ namespace LumiCore
   public:
     Model(const std::string& path, Resources::AssetManagers& resources);
 
-    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture,
+    void Draw(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture,
               Resources::AssetManagers& resources);
 
     bool IsValid() const;
@@ -65,4 +65,4 @@ namespace LumiCore
     friend class ModelSerializer;
   };
 
-} // namespace LumiCore
+} // namespace LumiCore::Assets

@@ -1,7 +1,9 @@
 #pragma once
 
-#include "../Mesh.h"
+#include "../assets/Mesh.h"
+#include "../assets/Texture.h"
 #include "../logger/Logger.h"
+
 #include "glm/ext/scalar_constants.hpp"
 #include "glm/trigonometric.hpp"
 #include <math.h>
@@ -9,20 +11,20 @@
 namespace LumiCore3D
 {
 
-  class Sphere : public LumiCore::Mesh
+  class Sphere : public LumiCore::Assets::Mesh
   {
   public:
-    Sphere(const int rings, const int slices, const std::vector<LumiCore::Texture> textures) :
-        LumiCore::Mesh(GenerateMeshData(rings, slices, textures), GL_TRIANGLES) {};
+    Sphere(const int rings, const int slices, const std::vector<LumiCore::Assets::Texture> textures) :
+        LumiCore::Assets::Mesh(GenerateMeshData(rings, slices, textures), GL_TRIANGLES) {};
 
-    Sphere(const std::vector<LumiCore::Texture> textures) :
-        LumiCore::Mesh(GenerateMeshData(50, 55, textures), GL_TRIANGLES) {};
+    Sphere(const std::vector<LumiCore::Assets::Texture> textures) :
+        LumiCore::Assets::Mesh(GenerateMeshData(50, 55, textures), GL_TRIANGLES) {};
 
   private:
-    static inline LumiCore::MeshData GenerateMeshData(const int rings, const int slices,
-                                                      const std::vector<LumiCore::Texture> textures)
+    static inline LumiCore::Assets::MeshData GenerateMeshData(const int rings, const int slices,
+                                                              const std::vector<LumiCore::Assets::Texture> textures)
     {
-      LumiCore::MeshData data;
+      LumiCore::Assets::MeshData data;
 
       if (rings < 3)
       {
@@ -35,7 +37,7 @@ namespace LumiCore3D
         return data;
       }
 
-      std::vector<LumiCore::Vertex> vertices;
+      std::vector<LumiCore::Assets::Vertex> vertices;
       std::vector<unsigned int> indices;
 
       Sphere::GenerateVertexArray(vertices, rings, slices);
@@ -48,7 +50,8 @@ namespace LumiCore3D
       return data;
     };
 
-    static inline bool GenerateVertexArray(std::vector<LumiCore::Vertex>& vertices, const int rings, const int slices)
+    static inline bool GenerateVertexArray(std::vector<LumiCore::Assets::Vertex>& vertices, const int rings,
+                                           const int slices)
     {
       constexpr float PIE = 3.1415f;
 
@@ -85,7 +88,7 @@ namespace LumiCore3D
 
           const glm::vec2 vertexUvCoord = CalculateUvPosition(vertexPos, centerPos, radius);
 
-          vertices.push_back(LumiCore::Vertex(vertexPos, vertexNormal, vertexUvCoord));
+          vertices.push_back(LumiCore::Assets::Vertex(vertexPos, vertexNormal, vertexUvCoord));
 
           current_angle += angle_step;
         }
@@ -96,7 +99,7 @@ namespace LumiCore3D
       return true;
     }
 
-    static inline bool GenerateIndicies(const std::vector<LumiCore::Vertex> vertices,
+    static inline bool GenerateIndicies(const std::vector<LumiCore::Assets::Vertex> vertices,
                                         std::vector<unsigned int>& indices, const int rings, const int slices)
     {
       // Indices

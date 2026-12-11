@@ -18,13 +18,21 @@ namespace Editor
 
 namespace LumiCore
 {
-  struct Vertex;
-  struct MeshData;
-  class Mesh;
-  class Model;
+  namespace Assets
+  {
+    struct Vertex;
+    struct MeshData;
+    class Mesh;
+    class Model;
 
-  class ModelData;
-  class ModelSerializer;
+    class ModelData;
+    class ModelSerializer;
+
+    struct Texture;
+    struct TextureData;
+
+  } // namespace Assets
+
 
   class Camera;
   class Transform;
@@ -35,7 +43,6 @@ namespace LumiCore
   class Transform;
   class ModelComponent;
   class PlayerComponent;
-  struct Texture;
 
   namespace Resources
   {

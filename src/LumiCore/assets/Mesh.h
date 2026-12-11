@@ -1,13 +1,13 @@
 #pragma once
 
-#include "LumiCore.fwd.h"
-#include "Utility/Utility.h"
+#include "../LumiCore.fwd.h"
+#include "../Utility/Utility.h"
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <vector>
 
-namespace LumiCore
+namespace LumiCore::Assets
 {
 
   struct Vertex
@@ -46,11 +46,11 @@ namespace LumiCore
 
     bool IsValid() const;
 
-    virtual void Render(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture);
+    virtual void Render(LumiCore::Shaders::ShaderManager& shaderManager, Texture& overrideTexture);
     virtual void Release();
 
   protected:
-    Mesh(const LumiCore::MeshData& data, GLenum renderType);
+    Mesh(const MeshData& data, GLenum renderType);
 
 
     std::vector<unsigned int> m_indicies;
@@ -61,7 +61,7 @@ namespace LumiCore
   private:
     GLuint m_vbo, m_vao, m_ebo;
 
-    void CreateMesh(const LumiCore::MeshData& data);
+    void CreateMesh(const MeshData& data);
 
     void GenerateTransformationMatrix();
 
@@ -71,4 +71,4 @@ namespace LumiCore
     }
   };
 
-} // namespace LumiCore
+} // namespace LumiCore::Assets

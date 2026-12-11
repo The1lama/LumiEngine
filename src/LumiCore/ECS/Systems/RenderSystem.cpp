@@ -1,9 +1,10 @@
 #include "RenderSystem.h"
 
 #include "../../ComponentTypes.h"
-#include "../../Model.h"
 #include "../../Render/Shader/ShaderResource.h"
 #include "../../ResourceManager.h"
+#include "../../assets/Model.h"
+#include "../../assets/Texture.h"
 #include "../EcsFacade.h"
 
 #include <glm/ext/matrix_transform.hpp>
@@ -19,6 +20,8 @@ namespace LumiCore::ECS::Systems
 
   void RenderSystem::Render(LumiCore::Shaders::ShaderManager& shaderManager, Resources::AssetManagers& resources)
   {
+    using namespace Assets;
+
     auto* facade = ECSFacade::GetInstance();
 
     for (auto const& entity : Entities)
