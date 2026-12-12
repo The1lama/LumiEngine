@@ -77,9 +77,12 @@ namespace LumiCore
   // Components.h
   namespace ECS
   {
+    class BaseSystem;
     namespace Systems
     {
       class ImGuiSystem;
+      class PlayerSystem;
+      class RenderSystem;
     } // namespace Systems
 
     class IComponentArray;

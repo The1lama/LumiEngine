@@ -1,13 +1,14 @@
-#include "LumiCore/Render/Shader/ShaderResource.h"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Editor/EditorWindows.h"
+#include "LumiCore/HotReload/Export.h"
 #include "LumiCore/Render/FrameBuffer.h"
+#include "LumiCore/Render/Shader/ShaderResource.h"
+#include "Utility/FileUtility.h"
 #include "imgui.h"
 
 #include "LumiCore/Camera.h"
 #include "LumiCore/ECS/EcsFacade.h"
-#include "LumiCore/ECS/Systems/PlayerSystem.h"
 #include "LumiCore/ECS/Systems/RenderSystem.h"
 #include "LumiCore/EngineSettings.h"
 #include "LumiCore/InputSystem/InputSystem.h"
@@ -23,6 +24,7 @@
 #include <format>
 #include <glad/glad.h>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -313,7 +315,9 @@ int main()
   shaderManager.Initialize();
 
   auto renderSystem = ecs->GetSystem<LumiCore::ECS::Systems::RenderSystem>();
-  auto playerSystem = ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>();
+
+  auto systemDll = LumiCore::LoadExtern::LoadLibrary();
+
   // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
   // ignored. Such as Backspace, CTRL
   //
@@ -368,7 +372,21 @@ int main()
     //// Handle Logic ////
     //////////////////////
 
-    playerSystem->UpdateIntent(sceneManager.GetAllPlayers());
+    systemDll.Functions.PlayerIntent(ecs, sceneManager.GetAllPlayers());
+
+    // Check if we have updated the dll file, i.e. recompiled it
+    auto dllLastUpdatedTime = LumiCore::Utility::GetFileModifiedDateTime(systemDll.OriginalPath);
+    if (systemDll.LastUpdatedTime != dllLastUpdatedTime)
+    {
+      // replace the old dll file with the new one
+      LOG_DEBUG("Player System dll file has been changed, updating it...");
+
+      if (!LumiCore::LoadExtern::ReloadLibrary(systemDll))
+      {
+        throw std::runtime_error("Could not load in new functions from systemDll");
+      }
+      LOG_INFO("Reloaded systemDll file successfully");
+    }
 
     //////////////////////////
     //// Handle Rendering ////

@@ -1,8 +1,8 @@
 #include "PlayerSystem.h"
 
-#include "../../ComponentTypes.h"
-#include "../../Scene/Objects.h"
-#include "../../math.h"
+#include "ComponentTypes.h"
+#include "Scene/Objects.h"
+#include "math.h"
 
 namespace LumiCore::ECS::Systems
 {
@@ -39,3 +39,10 @@ namespace LumiCore::ECS::Systems
     }
   }
 } // namespace LumiCore::ECS::Systems
+
+
+LUMI_EXPORT void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
+                                          std::vector<std::unique_ptr<PlayerStuff::Player>>& players)
+{
+  ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>()->UpdateIntent(players);
+}

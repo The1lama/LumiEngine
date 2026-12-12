@@ -1,9 +1,11 @@
 
 #pragma once
 
-#include "../../LumiCore.fwd.h"
-#include "../EcsFacade.h"
-#include "../System.h"
+#include "ECS/EcsFacade.h"
+#include "ECS/System.h"
+#include "HotReload/Export.h"
+#include "LumiCore.fwd.h"
+
 #include <vector>
 
 namespace LumiCore::ECS::Systems
@@ -19,3 +21,9 @@ namespace LumiCore::ECS::Systems
   LUMI_REGISTER_SYSTEM_SIGNATURE(PlayerSystem, LumiCore::Transform, LumiCore::PlayerComponent);
 
 } // namespace LumiCore::ECS::Systems
+
+
+LUMI_EXPORT void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
+                                          std::vector<std::unique_ptr<PlayerStuff::Player>>& players);
+
+
