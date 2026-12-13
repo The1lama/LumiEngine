@@ -1,6 +1,7 @@
 #include "PlayerSystem.h"
 
 #include "ComponentTypes.h"
+#include "HotReload/HotReloadTypes.h"
 #include "Scene/Objects.h"
 #include "math.h"
 
@@ -8,7 +9,7 @@ namespace LumiCore::ECS::Systems
 {
   void PlayerSystem::UpdateIntent(std::vector<std::unique_ptr<PlayerStuff::Player>>& players)
   {
-    constexpr float speed = 0.4f;
+    constexpr float speed = 1.4f;
     auto* ecs = ECSFacade::GetInstance();
 
     for (int i = 0; i < players.size(); ++i)
@@ -41,8 +42,8 @@ namespace LumiCore::ECS::Systems
 } // namespace LumiCore::ECS::Systems
 
 
-LUMI_EXPORT void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
-                                          std::vector<std::unique_ptr<PlayerStuff::Player>>& players)
+LUMI_API void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
+                                       std::vector<std::unique_ptr<PlayerStuff::Player>>& players)
 {
   ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>()->UpdateIntent(players);
 }

@@ -3,7 +3,7 @@
 
 #include "ECS/EcsFacade.h"
 #include "ECS/System.h"
-#include "HotReload/Export.h"
+#include "HotReload/HotReloadTypes.h"
 #include "LumiCore.fwd.h"
 
 #include <vector>
@@ -22,8 +22,9 @@ namespace LumiCore::ECS::Systems
 
 } // namespace LumiCore::ECS::Systems
 
-
-LUMI_EXPORT void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
-                                          std::vector<std::unique_ptr<PlayerStuff::Player>>& players);
+// This exposes the player system towards LumiCore so that we can use a function pointer towards the
+// this system that we want to hot reload.
+LUMI_API void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
+                                       std::vector<std::unique_ptr<PlayerStuff::Player>>& players);
 
 

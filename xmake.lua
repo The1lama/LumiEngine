@@ -78,6 +78,17 @@ target("LumiGame")
     end
   end
 
+  after_link(function (target)
+    local targetfile = target:targetfile()
+    local tmpfile = targetfile .. ".building"
+
+  if is_plat("windows") then 
+    os.mv(targetfile, path.join(path.directory(targetfile), "LumiGame_Compiled.dll"))
+  else 
+    os.mv(targetfile, path.join(path.directory(targetfile), "libLumiGame_Compiled.so"))
+  end
+  end)
+
 -- Executable 
 target("LumiEngine")
   set_kind("binary")

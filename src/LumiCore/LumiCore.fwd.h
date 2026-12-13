@@ -102,6 +102,12 @@ namespace LumiCore
     struct InputKeyBind;
   } // namespace InputSystem
 
+  namespace LoadExtern
+  {
+    struct EcsSystemFns;
+    struct EcsSystemLib;
+  } // namespace LoadExtern
+
 } // namespace LumiCore
 
 

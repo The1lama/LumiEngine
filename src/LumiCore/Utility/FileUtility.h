@@ -4,6 +4,7 @@
 #include "UtilityIncludes.h"
 
 #include <chrono>
+#include <cstdint>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -11,8 +12,12 @@
 #include <iostream>
 #include <stb_image.h>
 
+#include <chrono>
+#include <thread>
+
 namespace LumiCore::Utility
 {
+  namespace fs = std::filesystem;
 
   /**
    * Check is a file exist in a given path
@@ -178,6 +183,24 @@ namespace LumiCore::Utility
     data.Valid = data.Id != 0;
 
     return data;
+  }
+
+  inline bool WaitForFileReady(const std::string& path, const int maxAttempts = 20)
+  {
+
+    std::error_code err;
+    uintmax_t prevSize{0};
+
+    for (int i = 0; i < maxAttempts; ++i)
+    {
+      auto currentSize = fs::file_size(path, err);
+      if (!err && currentSize > 0 && currentSize == prevSize) return true;
+
+      prevSize = err ? 0 : currentSize;
+      std::this_thread::sleep_for(std::chrono::milliseconds(15));
+    }
+
+    return false;
   }
 
 

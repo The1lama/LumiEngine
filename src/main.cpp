@@ -1,10 +1,10 @@
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "LumiCore/Editor/EditorWindows.h"
-#include "LumiCore/HotReload/Export.h"
+#include "LumiCore/HotReload/EcsSystemLib.h"
 #include "LumiCore/Render/FrameBuffer.h"
 #include "LumiCore/Render/Shader/ShaderResource.h"
-#include "Utility/FileUtility.h"
+#include "LumiCore/Utility/FileUtility.h"
 #include "imgui.h"
 
 #include "LumiCore/Camera.h"
