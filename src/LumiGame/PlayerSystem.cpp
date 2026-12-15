@@ -9,7 +9,7 @@ namespace LumiCore::ECS::Systems
 {
   void PlayerSystem::UpdateIntent(std::vector<std::unique_ptr<PlayerStuff::Player>>& players)
   {
-    constexpr float speed = 1.4f;
+    constexpr float speed = 0.4f;
     auto* ecs = ECSFacade::GetInstance();
 
     for (int i = 0; i < players.size(); ++i)

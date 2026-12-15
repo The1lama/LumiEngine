@@ -215,6 +215,7 @@ namespace LumiCore
         overrideTexture = data["texture_path"].get<std::string>();
 
       ModelPath = data.value("model_path", "");
+
       TexturePath = overrideTexture;
     }
 

@@ -83,6 +83,11 @@ namespace Editor
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
   }
 
+  bool Window::HasWindowFocus(GLFWwindow* window)
+  {
+    return glfwGetWindowAttrib(window, GLFW_FOCUSED);
+  }
+
   void Window::BeginDraw()
   {
     // Start ImGui frame

@@ -1,24 +1,24 @@
 #pragma once
 
 #include "../LumiCore.fwd.h"
+#include "Utility/Classes/FileWatcher.h"
 
-#include <ctime>
 #include <string>
 
 namespace LumiCore::Assets
 {
-  struct TextureData
+  struct TextureData : public LumiCore::Utility::Class::FileWatcher
   {
     bool Valid{false};
-    bool IsDirty{false};
 
     unsigned int Id = 0;
     std::string Type = "diffuse";
 
-    std::time_t LastUpdated;
-
-    std::string FileName = "MissingTexture.png";
-    std::string PathToFile = "assets/textures/";
+    TextureData()
+    {
+      FileName = "MissingTexture.png";
+      PathToResource = "assets/textures/";
+    }
   };
 
   struct Texture

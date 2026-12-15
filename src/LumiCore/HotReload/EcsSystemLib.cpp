@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <system_error>
 
+namespace fs = std::filesystem;
 namespace LumiCore::LoadExtern
 {
 
@@ -56,8 +57,12 @@ namespace LumiCore::LoadExtern
     }
 
     lib.Functions = LoadFunctions(lib.Handel);
-    lib.OriginalPath = dllPath;
-    lib.LastUpdatedTime = Utility::GetFileModifiedDateTime(dllPath);
+    auto path = fs::path(dllPath);
+    lib.PathToResource = path.parent_path().string() + '/';
+    lib.FileName = path.filename().string();
+    lib.DirtyFlagg = false;
+
+    lib.LastUpdated = Utility::GetFileModifiedDateTime(dllPath);
 
     return lib;
   }

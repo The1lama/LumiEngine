@@ -2,9 +2,8 @@
 
 #include "../LumiCore.fwd.h"
 #include "HotReload/HotReloadTypes.h"
+#include "Utility/Classes/FileWatcher.h"
 
-#include <ctime>
-#include <filesystem>
 #include <memory>
 #include <vector>
 
@@ -13,19 +12,16 @@ using UpdatePlayerIntentFn = void (*)(LumiCore::ECS::ECSFacade* systems,
 
 namespace LumiCore::LoadExtern
 {
-  namespace fs = std::filesystem;
 
   struct EcsSystemFns
   {
     UpdatePlayerIntentFn PlayerIntent;
   };
 
-  struct EcsSystemLib
+  struct EcsSystemLib : public LumiCore::Utility::Class::FileWatcher
   {
     EcsSystemFns Functions;
     LUMI_LIB_HANDLER Handel;
-    fs::path OriginalPath{};
-    std::time_t LastUpdatedTime;
   };
 
   EcsSystemFns LoadFunctions(LUMI_LIB_HANDLER handle);

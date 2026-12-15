@@ -36,8 +36,9 @@ namespace LumiCore::Assets
     LOG_INFO("Generating model: {}", path);
 
     ModelData model;
-    Utility::SplitPathToTreeAndFile(path, model.PathToModel, model.FileName);
+    Utility::SplitPathToTreeAndFile(path, model.PathToResource, model.FileName);
 
+    std::string pd = model.PathToResource + model.FileName;
     LOG_DEBUG("Object {} has file path {} ", model.FileName, path);
     model.LastUpdated = Utility::GetFileModifiedDateTime(path);
 
@@ -69,7 +70,7 @@ namespace LumiCore::Assets
   }
 
   Mesh ModelSerializer::ProcessMesh(aiMesh* mesh, const aiScene* scene, Resources::AssetManagers& resources,
-                                    ModelData& model)
+                                    const ModelData& model)
   {
     std::vector<Vertex> vertecies;
     std::vector<unsigned int> indices;
@@ -293,7 +294,8 @@ namespace LumiCore::Assets
 
   std::vector<std::string> ModelSerializer::LoadMaterialTextures(aiMaterial* mat, aiTextureType type,
                                                                  std::string typeName,
-                                                                 Resources::AssetManagers& resources, ModelData& model)
+                                                                 Resources::AssetManagers& resources,
+                                                                 const ModelData& model)
   {
     std::vector<std::string> textures;
 
@@ -305,7 +307,7 @@ namespace LumiCore::Assets
         aiString str;
         aiReturn result = mat->GetTexture(type, i, &str);
 
-        std::string texturePath = model.PathToModel + '/' + str.C_Str();
+        std::string texturePath = model.PathToResource + '/' + str.C_Str();
 
         const bool isMissingTexture =
             (result != AI_SUCCESS) || (!std::filesystem::exists(std::filesystem::path(texturePath)));
@@ -355,13 +357,15 @@ namespace LumiCore::Assets
     }
   }
 
-  bool ModelSerializer::HotReloadShaderProgram(Model& model, Resources::AssetManagers& resources)
+  bool ModelSerializer::HotReload(Model& model, Resources::AssetManagers& resources)
   {
     // This need chaning, we need to ether just return this LoadModel and
     // change out the modeldata in the function that calls this function OR
     // change out the modeldata in this functions, by passing in a reference to the model class
 
-    auto [valid, data] = LoadModel(model.m_data.PathToModel + model.m_data.FileName, resources);
+    LOG_CRITICAL("Path model to new is: {}", model.m_data.PathToResource + model.m_data.FileName);
+
+    auto [valid, data] = LoadModel(model.m_data.PathToResource + model.m_data.FileName, resources);
 
     // By change out I mean that we need to clean up the meshes and then change out the
     // private member variable m_data inside the model struct;
@@ -371,7 +375,7 @@ namespace LumiCore::Assets
     if (!valid)
     {
       LOG_ERROR("Could not hot reload file {}. Using old file for know.",
-                model.m_data.PathToModel + model.m_data.FileName);
+                model.m_data.PathToResource + model.m_data.FileName);
       return false;
     }
 
@@ -401,16 +405,15 @@ namespace LumiCore::Assets
   {
     // Do the hot reloading here if is dirty
     if (!m_data.Valid) return;
+
+    if (m_data.DirtyFlagg)
     {
-      auto lastUpdatedVert = Utility::GetFileModifiedDateTime(m_data.PathToModel + m_data.FileName);
-      m_data.IsDirty = m_data.IsDirty || m_data.LastUpdated != lastUpdatedVert;
-      if (m_data.IsDirty)
-      {
-        LOG_WARNING("Model {} is dirty, we need to reload it...", m_data.FileName);
-        ModelSerializer newModel;
-        newModel.HotReloadShaderProgram(*this, resources);
-      }
+      LOG_WARNING("Model {} is dirty, we need to reload it...", m_data.PathToResource + m_data.FileName);
+      ModelSerializer newModel;
+      newModel.HotReload(*this, resources);
     }
+
+    std::string pd = m_data.PathToResource + m_data.FileName;
 
     for (auto& mesh : m_data.Meshes)
     {

@@ -16,7 +16,10 @@ public:
   bool IsValid() const;
   void DeleteShader() const;
 
-  unsigned int GetProgramID() const { return m_ID; }
+  unsigned int GetProgramID() const
+  {
+    return m_ID;
+  }
 
   void SetBool(const std::string& name, bool value) const;
   void SetFloat(const std::string& name, float value) const;

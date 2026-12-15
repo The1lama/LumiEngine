@@ -24,6 +24,9 @@ namespace LumiCore::Resources
     Resource CreateResource(const std::string& resourcePath);
 
   public:
+    std::vector<Resource*> GetAllResources();
+
+
     /**
      * Get a resource from the resource manager
      *
@@ -71,6 +74,19 @@ namespace LumiCore::Resources
     return true;
   }
 
+  template <typename Resource>
+  inline std::vector<Resource*> ResourceManager<Resource>::GetAllResources()
+  {
+    std::vector<Resource*> vector;
+
+    for (auto& [key, resource] : m_resources)
+    {
+      vector.emplace_back(&resource);
+    }
+
+
+    return vector;
+  }
   template <typename Resource>
   inline Resource& ResourceManager<Resource>::Get(std::string& resourcePath, Resources::AssetManagers& resources)
   {

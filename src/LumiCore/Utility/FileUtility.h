@@ -85,7 +85,6 @@ namespace LumiCore::Utility
 
   inline std::time_t GetFileModifiedDateTime(const std::string& filePath)
   {
-    assert(IsValidFile(filePath) && "File path is not valid");
     const auto sysTime = std::chrono::clock_cast<std::chrono::system_clock>(std::filesystem::last_write_time(filePath));
     return std::chrono::system_clock::to_time_t(sysTime);
   }
@@ -175,7 +174,7 @@ namespace LumiCore::Utility
   {
     LumiCore::Assets::TextureData data;
 
-    SplitPathToTreeAndFile(filePath, data.PathToFile, data.FileName);
+    SplitPathToTreeAndFile(filePath, data.PathToResource, data.FileName);
     data.Id = GenerateTextureId(filePath);
     data.Type = type;
     data.LastUpdated = GetFileModifiedDateTime(filePath);

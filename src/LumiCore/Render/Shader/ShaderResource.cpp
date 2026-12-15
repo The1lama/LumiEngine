@@ -3,6 +3,7 @@
 #include "../../Utility/FileUtility.h"
 #include "glm/glm.hpp"
 #include "glm/gtc/type_ptr.hpp"
+#include "logger/Logger.h"
 #include <cassert>
 #include <utility>
 
@@ -45,15 +46,15 @@ namespace LumiCore::Shaders
   ShaderComponent& ShaderManager::CreateShaderComponent(const GLenum shaderType, const std::string& sourceData,
                                                         const std::string& path)
   {
-    if (m_renderStorage.Shaders.contains(path) && !m_renderStorage.Shaders[path].DirtyFlag)
+    if (m_renderStorage.Shaders.contains(path) && !m_renderStorage.Shaders[path].DirtyFlagg)
       return m_renderStorage.Shaders[path];
 
     ShaderComponent component;
 
     component.Type = shaderType;
     component.LastUpdated = Utility::GetFileModifiedDateTime(path);
-    component.DirtyFlag = false;
-    Utility::SplitPathToTreeAndFile(path, component.PathToResource, component.Name);
+    component.DirtyFlagg = false;
+    Utility::SplitPathToTreeAndFile(path, component.PathToResource, component.FileName);
 
     component.ShaderId = glCreateShader(component.Type);
     component.SourceData = sourceData;
@@ -79,6 +80,8 @@ namespace LumiCore::Shaders
       LOG_ERROR("Shader {} could not be compiled. Using the old one. Fail code:", path, infoLog);
     }
 
+    // We delete the old shader Id before we override it with the new shader
+    if (m_renderStorage.Shaders[path].DirtyFlagg) glDeleteShader(m_renderStorage.Shaders[path].ShaderId);
     return m_renderStorage.Shaders[path];
   }
 
@@ -103,8 +106,8 @@ namespace LumiCore::Shaders
     }
 
     program.ProgramId = glCreateProgram();
-    program.VsName = vertPath;
-    program.FsName = fragPath;
+    program.VsPath = vertPath;
+    program.FsPath = fragPath;
 
     glAttachShader(program.ProgramId, vertexShader.ShaderId);
     glAttachShader(program.ProgramId, fragmentShader.ShaderId);
@@ -152,19 +155,15 @@ namespace LumiCore::Shaders
   bool ShaderManager::HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program)
   {
     bool sucess;
-    ShaderProgram newProgram = CreateShaderProgram(programName, program.VsName, program.FsName, sucess);
+    ShaderProgram newProgram = CreateShaderProgram(programName, program.VsPath, program.FsPath, sucess);
 
     if (!sucess)
     {
-      LOG_ERROR("Could not Link {}, or compile {}, {} shader files.", programName, program.VsName, program.FsName);
+      LOG_ERROR("Could not Link {}, or compile {}, {} shader files.", programName, program.VsPath, program.FsPath);
       return false;
     }
 
-    // Get the old shader and delete it.
-    const auto& shader = GetShaderComponent(program.FsName);
-    glDeleteShader(shader.ShaderId);
-
-    m_renderStorage.Programs[programName] = newProgram;
+    m_renderStorage.Programs[programName] = std::move(newProgram);
     return true;
   }
 
@@ -179,6 +178,28 @@ namespace LumiCore::Shaders
     return names;
   }
 
+  std::vector<ShaderComponent*> ShaderManager::GetAllShaders()
+  {
+    std::vector<ShaderComponent*> vec;
+
+    for (auto& [key, shader] : m_renderStorage.Shaders)
+    {
+      vec.emplace_back(&shader);
+    }
+    return vec;
+  }
+
+  std::vector<ShaderProgram*> ShaderManager::GetShaderProgramsWithShader(const std::string& shaderPath)
+  {
+    std::vector<ShaderProgram*> vec;
+
+    for (auto& [key, program] : m_renderStorage.Programs)
+    {
+      LOG_CRITICAL("ShaderName: {} program VsName: {} program FsName: {}", shaderPath, program.VsPath, program.FsPath);
+      if (shaderPath == program.VsPath || shaderPath == program.FsPath) vec.emplace_back(&program);
+    }
+    return vec;
+  }
 
   ShaderProgram& ShaderManager::GetShaderProgram(const std::string& programName)
   {
@@ -196,33 +217,13 @@ namespace LumiCore::Shaders
     // Check if the file is dirty
     // The dirty pattern should be moved out of this function into another function that only runs when
     // We get back focus on the window of the game.
+    if (program.DirtyFlagg)
     {
-      ShaderComponent& vertShader = m_renderStorage.Shaders[program.VsName];
-      auto lastUpdatedVert = Utility::GetFileModifiedDateTime(program.VsName);
-      vertShader.DirtyFlag = vertShader.DirtyFlag || vertShader.LastUpdated != lastUpdatedVert;
-      if (vertShader.DirtyFlag)
-      {
-        LOG_WARNING(
-            "{} Shader file has been changed. Times are Last, {}, Now: {}, Diff {}. Wil try and hot reaload the file",
-            vertShader.Name, vertShader.LastUpdated, lastUpdatedVert, lastUpdatedVert - vertShader.LastUpdated);
-        HotReloadShaderProgram(programName, program);
-      }
-    }
-    {
-      ShaderComponent& fragShader = m_renderStorage.Shaders[program.FsName];
-      auto lastUpdatedFrag = Utility::GetFileModifiedDateTime(program.FsName);
-      fragShader.DirtyFlag = fragShader.LastUpdated != lastUpdatedFrag || fragShader.DirtyFlag;
-      if (fragShader.DirtyFlag)
-      {
-        LOG_WARNING(
-            "{} Shader file has been changed. Times are Last, {}, Now: {}, Diff {}. Wil try and hot reaload the file",
-            fragShader.Name, fragShader.LastUpdated, lastUpdatedFrag, lastUpdatedFrag - fragShader.LastUpdated);
-        HotReloadShaderProgram(programName, program);
-      }
+      LOG_WARNING("A Shader inside the {} program has been dirtyd", programName);
+      HotReloadShaderProgram(programName, program);
     }
 
     // if it is then reload the shader
-
     m_currentShaderProgram = programName;
     glUseProgram(program.ProgramId);
   }

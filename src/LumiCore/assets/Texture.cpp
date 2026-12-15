@@ -8,7 +8,7 @@ namespace LumiCore::Assets
 {
   bool Texture::HotReload()
   {
-    auto newData = Utility::CreateTextureData(m_data.PathToFile + m_data.FileName);
+    auto newData = Utility::CreateTextureData(m_data.PathToResource + m_data.FileName);
     if (!newData.Valid)
     {
       LOG_ERROR("Could not hot reload texture {}. Using the old texture", m_data.FileName);
@@ -31,17 +31,11 @@ namespace LumiCore::Assets
   TextureData& Texture::GetData()
   {
 
+    if (m_data.DirtyFlagg)
     {
-      auto lastUpdatedVert = Utility::GetFileModifiedDateTime(m_data.PathToFile + m_data.FileName);
-      m_data.IsDirty = m_data.IsDirty || m_data.LastUpdated != lastUpdatedVert;
-      if (m_data.IsDirty)
-      {
-        LOG_WARNING("Texture {} is dirty, time diff {}. we need to reload it...", m_data.FileName,
-                    lastUpdatedVert - m_data.LastUpdated);
-        HotReload();
-      }
+      LOG_WARNING("Model {} is dirty, we need to reload it...", m_data.PathToResource + m_data.FileName);
+      HotReload();
     }
-
 
     return m_data;
   }

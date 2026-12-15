@@ -96,6 +96,10 @@ namespace LumiCore
     class ECSFacade; // ECSFacade.h
   } // namespace ECS
 
+  namespace Class
+  {
+    struct FileWatcher;
+  } // namespace Class
 
   namespace InputSystem
   {
