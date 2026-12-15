@@ -1,9 +1,10 @@
 #include "RenderSystem.h"
 
 #include "../../ComponentTypes.h"
-#include "../../Model.h"
 #include "../../Render/Shader/ShaderResource.h"
 #include "../../ResourceManager.h"
+#include "../../assets/Model.h"
+#include "../../assets/Texture.h"
 #include "../EcsFacade.h"
 
 #include <glm/ext/matrix_transform.hpp>
@@ -19,6 +20,8 @@ namespace LumiCore::ECS::Systems
 
   void RenderSystem::Render(LumiCore::Shaders::ShaderManager& shaderManager, Resources::AssetManagers& resources)
   {
+    using namespace Assets;
+
     auto* facade = ECSFacade::GetInstance();
 
     for (auto const& entity : Entities)
@@ -26,12 +29,9 @@ namespace LumiCore::ECS::Systems
       auto& modelComponent = facade->GetComponent<ModelComponent>(entity);
       auto& transformComponent = facade->GetComponent<Transform>(entity);
 
-      Texture texture;
-      if (!modelComponent.TexturePath.empty() && !(modelComponent.TexturePath == "---"))
-      {
-        // Do override the model texture somehow
-        texture = resources.Textures.Get(modelComponent.TexturePath, resources);
-      }
+      std::string overrideTexture = !modelComponent.TexturePath.empty() && !(modelComponent.TexturePath == "---")
+          ? modelComponent.TexturePath
+          : "";
 
       glActiveTexture(GL_TEXTURE0);
 
@@ -51,7 +51,7 @@ namespace LumiCore::ECS::Systems
       // Get model from resource manager
       auto& model = resources.Models.Get(modelComponent.ModelPath, resources);
 
-      model.Draw(shaderManager, texture);
+      model.Draw(shaderManager, overrideTexture, resources);
     }
   }
 

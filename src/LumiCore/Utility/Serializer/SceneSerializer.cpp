@@ -1,15 +1,15 @@
 #include "SceneSerializer.h"
 
-#include "../ECS/EcsFacade.h"
-#include "../Scene/Scene.h"
-#include "../logger/Logger.h"
+#include "../../ECS/EcsFacade.h"
+#include "../../Scene/Scene.h"
+#include "../../logger/Logger.h"
 
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 
-namespace LumiCore::Utility::Scene
+namespace LumiCore::Utility::Serializer
 {
   using ::LumiCore::Scene::Scene;
   using nlohmann::json;
@@ -139,7 +139,7 @@ namespace LumiCore::Utility::Scene
     json spawnPoints = json::array();
     for (const auto& transform : scene.SpawnPoints)
     {
-      spawnPoints.push_back(transform.SerializeComponent());
+      spawnPoints.push_back(transform.Serialize());
     }
 
     json entities = json::array();
@@ -158,7 +158,7 @@ namespace LumiCore::Utility::Scene
         {"version", 2},
         {"scene_name", scene.SceneName},
         {"spawn_transforms", spawnPoints},
-        {"goal_transform", scene.GoalPosition.SerializeComponent()},
+        {"goal_transform", scene.GoalPosition.Serialize()},
         {"entities", entities},
     };
   }
@@ -314,4 +314,4 @@ namespace LumiCore::Utility::Scene
     } // for loop
     return true;
   }
-} // namespace LumiCore::Utility::Scene
+} // namespace LumiCore::Utility::Serializer

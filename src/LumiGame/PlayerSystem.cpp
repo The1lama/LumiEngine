@@ -1,8 +1,9 @@
 #include "PlayerSystem.h"
 
-#include "../../ComponentTypes.h"
-#include "../../Scene/Objects.h"
-#include "../../math.h"
+#include "ComponentTypes.h"
+#include "HotReload/HotReloadTypes.h"
+#include "Scene/Objects.h"
+#include "math.h"
 
 namespace LumiCore::ECS::Systems
 {
@@ -14,8 +15,10 @@ namespace LumiCore::ECS::Systems
     for (int i = 0; i < players.size(); ++i)
     {
       PlayerStuff::Player* player = players[i].get();
-      PlayerStuff::PlayerActions& action = player->Action;
       LumiCore::Camera& camera = player->Camera;
+
+      // Inside this function we are ether getting current player action, or the replayed history of player action
+      const PlayerStuff::PlayerActions& action = player->GetCurrentAction();
 
       Transform& transform = ecs->GetComponent<Transform>(player->EntityId);
 
@@ -37,3 +40,10 @@ namespace LumiCore::ECS::Systems
     }
   }
 } // namespace LumiCore::ECS::Systems
+
+
+LUMI_API void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs,
+                                       std::vector<std::unique_ptr<PlayerStuff::Player>>& players)
+{
+  ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>()->UpdateIntent(players);
+}

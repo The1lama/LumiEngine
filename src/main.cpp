@@ -1,28 +1,30 @@
-#include "LumiCore/Render/Shader/ShaderResource.h"
 #define STB_IMAGE_IMPLEMENTATION
 
+#include "ComponentTypes.h"
 #include "LumiCore/Editor/EditorWindows.h"
+#include "LumiCore/HotReload/EcsSystemLib.h"
 #include "LumiCore/Render/FrameBuffer.h"
+#include "LumiCore/Render/Shader/ShaderResource.h"
+#include "LumiCore/Utility/FileUtility.h"
 #include "imgui.h"
 
 #include "LumiCore/Camera.h"
 #include "LumiCore/ECS/EcsFacade.h"
-#include "LumiCore/ECS/Systems/PlayerSystem.h"
 #include "LumiCore/ECS/Systems/RenderSystem.h"
 #include "LumiCore/EngineSettings.h"
 #include "LumiCore/InputSystem/InputSystem.h"
-#include "LumiCore/Model.h" // This need to be here, else line with reinterpet_cast, a conversion from unsigned int to void* craches
-#include "LumiCore/Render/Shader/Shader.h"
 #include "LumiCore/ResourceManager.h"
 #include "LumiCore/Scene/Objects.h"
 #include "LumiCore/Scene/Scene.h"
 #include "LumiCore/Scene/SceneManager.h"
+#include "LumiCore/assets/Model.h" // This need to be here, else line with reinterpet_cast, a conversion from unsigned int to void* craches
 #include "LumiCore/logger/Logger.h"
 
 #include <GLFW/glfw3.h>
 #include <format>
 #include <glad/glad.h>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -291,6 +293,59 @@ namespace Pipeline
 
 } // namespace Pipeline
 
+void CheckDirtyFlags(LumiCore::Shaders::ShaderManager* shaderManager, LumiCore::LoadExtern::EcsSystemLib& lib,
+                     LumiCore::Resources::AssetManagers& resources)
+{
+
+  // Check if we have updated the dll file, i.e. recompiled it
+  auto dllLastUpdatedTime = LumiCore::Utility::GetFileModifiedDateTime(lib.PathToResource + lib.FileName);
+  if (lib.LastUpdated != dllLastUpdatedTime)
+  {
+    // replace the old dll file with the new one
+    LOG_DEBUG("Player System dll file has been changed, updating it...");
+
+    if (!LumiCore::LoadExtern::ReloadLibrary(lib))
+    {
+      throw std::runtime_error("Could not load in new functions from systemDll");
+    }
+    LOG_INFO("Reloaded systemDll file successfully");
+  }
+
+  // Checks if the shader files is dirty and if they are they are flagged swell's the programs that are using the shader
+  for (auto* shader : shaderManager->GetAllShaders())
+  {
+    auto lastTime = LumiCore::Utility::GetFileModifiedDateTime(shader->PathToResource + shader->FileName);
+    shader->DirtyFlagg = shader->LastUpdated != lastTime;
+
+    // Tag the shader program with dirty
+    if (shader->DirtyFlagg)
+    {
+      for (auto* prog : shaderManager->GetShaderProgramsWithShader(shader->PathToResource + shader->FileName))
+      {
+        prog->DirtyFlagg = true;
+      }
+    }
+  }
+
+  // Get All resources that are loaded, check if we should tag them with dirty
+  for (auto* model : resources.Models.GetAllResources())
+  {
+    if (!model->IsValid()) continue;
+
+    auto modelLast =
+        LumiCore::Utility::GetFileModifiedDateTime(model->GetData().PathToResource + model->GetData().FileName);
+    model->GetData().DirtyFlagg = model->GetData().LastUpdated != modelLast;
+  }
+
+  // Get All resources that are loaded, check if we should tag them with dirty
+  for (auto* texture : resources.Textures.GetAllResources())
+  {
+    auto texLast =
+        LumiCore::Utility::GetFileModifiedDateTime(texture->GetData().PathToResource + texture->GetData().FileName);
+    texture->GetData().DirtyFlagg = texture->GetData().LastUpdated != texLast;
+  }
+}
+
 int main()
 {
   LOG(LumiCore::Logger::ELogVerbose::INFO, "Debugger initialized");
@@ -313,7 +368,9 @@ int main()
   shaderManager.Initialize();
 
   auto renderSystem = ecs->GetSystem<LumiCore::ECS::Systems::RenderSystem>();
-  auto playerSystem = ecs->GetSystem<LumiCore::ECS::Systems::PlayerSystem>();
+
+  auto systemDll = LumiCore::LoadExtern::LoadLibrary();
+
   // This needs to be called before we initialize ImGui. So that ImGui callbacks does not get
   // ignored. Such as Backspace, CTRL
   //
@@ -338,22 +395,25 @@ int main()
 
   ///////////////
 
-  Shader shader = Shader("assets/shaders/Shader.vert", "assets/shaders/Normals.frag");
-  if (!shader.IsValid())
-  {
-    LOG_ERROR("3D shader could not compile");
-    return -2;
-  }
-
   LumiCore::Render::FrameBufferObject viewPortFrameBuffer;
   viewPortFrameBuffer.Initialie();
 
   ///////////////
 
+  bool focusLastFrame{false};
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window))
   {
     float runningTime = (float)glfwGetTime();
+
+    const bool hasFocus = imGuiWindows.HasWindowFocus(window);
+    if (hasFocus && !focusLastFrame)
+    {
+      LOG_INFO("Got window focus");
+      // do check bout dirty flags
+      CheckDirtyFlags(&shaderManager, systemDll, resources);
+    }
+    focusLastFrame = hasFocus;
 
     imGuiWindows.BeginDraw();
 
@@ -368,7 +428,7 @@ int main()
     //// Handle Logic ////
     //////////////////////
 
-    playerSystem->UpdateIntent(sceneManager.GetAllPlayers());
+    systemDll.Functions.PlayerIntent(ecs, sceneManager.GetAllPlayers());
 
     //////////////////////////
     //// Handle Rendering ////

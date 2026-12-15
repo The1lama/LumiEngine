@@ -97,7 +97,7 @@ namespace LumiCore::ECS
     Signature signature = m_entityManager->GetSignature(entity);
     for (const auto& [name, component] : m_componentManager->GetAllEntitiesComponents(entity, signature))
     {
-      data[name] = component->GetBaseComponent(entity)->SerializeComponent();
+      data[name] = component->GetBaseComponent(entity)->Serialize();
     }
     return data;
   }

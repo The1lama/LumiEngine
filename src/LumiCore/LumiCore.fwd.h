@@ -8,7 +8,7 @@ namespace PlayerStuff
 {
   struct Player;
   struct PlayerActions;
-
+  struct PlayerActionHistory;
 } // namespace PlayerStuff
 
 namespace Editor
@@ -18,10 +18,21 @@ namespace Editor
 
 namespace LumiCore
 {
-  struct Vertex;
-  struct MeshData;
-  class Mesh;
-  class Model;
+  namespace Assets
+  {
+    struct Vertex;
+    struct MeshData;
+    class Mesh;
+    class Model;
+
+    class ModelData;
+    class ModelSerializer;
+
+    struct Texture;
+    struct TextureData;
+
+  } // namespace Assets
+
 
   class Camera;
   class Transform;
@@ -32,7 +43,6 @@ namespace LumiCore
   class Transform;
   class ModelComponent;
   class PlayerComponent;
-  struct Texture;
 
   namespace Resources
   {
@@ -67,9 +77,12 @@ namespace LumiCore
   // Components.h
   namespace ECS
   {
+    class BaseSystem;
     namespace Systems
     {
       class ImGuiSystem;
+      class PlayerSystem;
+      class RenderSystem;
     } // namespace Systems
 
     class IComponentArray;
@@ -83,11 +96,21 @@ namespace LumiCore
     class ECSFacade; // ECSFacade.h
   } // namespace ECS
 
+  namespace Class
+  {
+    struct FileWatcher;
+  } // namespace Class
 
   namespace InputSystem
   {
     struct InputKeyBind;
   } // namespace InputSystem
+
+  namespace LoadExtern
+  {
+    struct EcsSystemFns;
+    struct EcsSystemLib;
+  } // namespace LoadExtern
 
 } // namespace LumiCore
 

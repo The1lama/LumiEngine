@@ -3,7 +3,9 @@
 #include "../../Utility/FileUtility.h"
 #include "glm/glm.hpp"
 #include "glm/gtc/type_ptr.hpp"
+#include "logger/Logger.h"
 #include <cassert>
+#include <utility>
 
 namespace LumiCore::Shaders
 {
@@ -17,18 +19,42 @@ namespace LumiCore::Shaders
     }
   }
 
+  void ShaderManager::UpdateProgramUniforms(ShaderProgram& prog)
+  {
+    prog.UniformLocations.clear();
+
+    GLint count = 0;
+    glGetProgramiv(prog.ProgramId, GL_ACTIVE_UNIFORMS, &count);
+
+    GLint size{0}; // size of the variable
+    GLenum type; // what data type the uniform is
+
+    const GLsizei nameBuffSize{255}; // max length of a variable name
+    GLchar name[nameBuffSize]; // variable name in GLSL
+    GLsizei lenght; // acutal lenght of the name
+
+    for (int i = 0; i < count; ++i)
+    {
+      glGetActiveUniform(prog.ProgramId, (GLuint)i, nameBuffSize, &lenght, &size, &type, name);
+      GLint location = glGetUniformLocation(prog.ProgramId, name);
+
+      LOG_INFO("Uniform location {} of type {} with name {}", location, type, name);
+      prog.UniformLocations[name] = location;
+    }
+  }
+
   ShaderComponent& ShaderManager::CreateShaderComponent(const GLenum shaderType, const std::string& sourceData,
                                                         const std::string& path)
   {
-    if (m_renderStorage.Shaders.contains(path) && !m_renderStorage.Shaders[path].DirtyFlag)
+    if (m_renderStorage.Shaders.contains(path) && !m_renderStorage.Shaders[path].DirtyFlagg)
       return m_renderStorage.Shaders[path];
 
     ShaderComponent component;
 
     component.Type = shaderType;
     component.LastUpdated = Utility::GetFileModifiedDateTime(path);
-    component.DirtyFlag = false;
-    Utility::SplitPathToTreeAndFile(path, component.PathToResource, component.Name);
+    component.DirtyFlagg = false;
+    Utility::SplitPathToTreeAndFile(path, component.PathToResource, component.FileName);
 
     component.ShaderId = glCreateShader(component.Type);
     component.SourceData = sourceData;
@@ -54,18 +80,15 @@ namespace LumiCore::Shaders
       LOG_ERROR("Shader {} could not be compiled. Using the old one. Fail code:", path, infoLog);
     }
 
+    // We delete the old shader Id before we override it with the new shader
+    if (m_renderStorage.Shaders[path].DirtyFlagg) glDeleteShader(m_renderStorage.Shaders[path].ShaderId);
     return m_renderStorage.Shaders[path];
   }
 
-  ShaderProgram ShaderManager::CreateShaderProgram(const std::string& programName, const std::string& vertexFileName,
-                                                   const std::string& fragmentFileName, bool& succseeded)
+  ShaderProgram ShaderManager::CreateShaderProgram(const std::string& programName, const std::string& vertPath,
+                                                   const std::string& fragPath, bool& succseeded)
   {
     ShaderProgram program;
-
-    const std::string shaderBaseSourcePath = "assets/shaders/";
-
-    const std::string vertPath = shaderBaseSourcePath + vertexFileName;
-    const std::string fragPath = shaderBaseSourcePath + fragmentFileName;
 
     const std::string vertexSource = Utility::ReturnFileContent(vertPath);
     const std::string fragmentSource = Utility::ReturnFileContent(fragPath);
@@ -83,8 +106,8 @@ namespace LumiCore::Shaders
     }
 
     program.ProgramId = glCreateProgram();
-    program.VsName = vertPath;
-    program.FsName = fragPath;
+    program.VsPath = vertPath;
+    program.FsPath = fragPath;
 
     glAttachShader(program.ProgramId, vertexShader.ShaderId);
     glAttachShader(program.ProgramId, fragmentShader.ShaderId);
@@ -105,6 +128,7 @@ namespace LumiCore::Shaders
     LOG_INFO("{} Shader program was successfully created and linked", programName);
 
     succseeded = true;
+    UpdateProgramUniforms(program);
     return program;
   }
 
@@ -112,8 +136,12 @@ namespace LumiCore::Shaders
                                           const std::string& fragmentFileName)
   {
     bool sucsess;
-    m_renderStorage.Programs.emplace(
-        programName, std::move(CreateShaderProgram(programName, vertexFileName, fragmentFileName, sucsess)));
+
+    const std::string shaderBaseSourcePath = "assets/shaders/";
+
+    m_renderStorage.Programs.emplace(programName,
+                                     std::move(CreateShaderProgram(programName, shaderBaseSourcePath + vertexFileName,
+                                                                   shaderBaseSourcePath + fragmentFileName, sucsess)));
     return sucsess;
   }
 
@@ -127,19 +155,16 @@ namespace LumiCore::Shaders
   bool ShaderManager::HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program)
   {
     bool sucess;
-    ShaderProgram newProgram = CreateShaderProgram(programName, program.FsName, program.VsName, sucess);
+    ShaderProgram newProgram = CreateShaderProgram(programName, program.VsPath, program.FsPath, sucess);
 
-    if (sucess)
+    if (!sucess)
     {
-      const auto& shader = GetShaderComponent(program.FsName);
-      glDeleteShader(shader.ShaderId);
-      // TODO: Need to replace the shader program in the map
-    }
-    else
-    {
+      LOG_ERROR("Could not Link {}, or compile {}, {} shader files.", programName, program.VsPath, program.FsPath);
+      return false;
     }
 
-    return {};
+    m_renderStorage.Programs[programName] = std::move(newProgram);
+    return true;
   }
 
   std::vector<std::string> ShaderManager::GetAllShaderProgramNames() const
@@ -153,6 +178,28 @@ namespace LumiCore::Shaders
     return names;
   }
 
+  std::vector<ShaderComponent*> ShaderManager::GetAllShaders()
+  {
+    std::vector<ShaderComponent*> vec;
+
+    for (auto& [key, shader] : m_renderStorage.Shaders)
+    {
+      vec.emplace_back(&shader);
+    }
+    return vec;
+  }
+
+  std::vector<ShaderProgram*> ShaderManager::GetShaderProgramsWithShader(const std::string& shaderPath)
+  {
+    std::vector<ShaderProgram*> vec;
+
+    for (auto& [key, program] : m_renderStorage.Programs)
+    {
+      LOG_CRITICAL("ShaderName: {} program VsName: {} program FsName: {}", shaderPath, program.VsPath, program.FsPath);
+      if (shaderPath == program.VsPath || shaderPath == program.FsPath) vec.emplace_back(&program);
+    }
+    return vec;
+  }
 
   ShaderProgram& ShaderManager::GetShaderProgram(const std::string& programName)
   {
@@ -168,32 +215,15 @@ namespace LumiCore::Shaders
     auto& program = m_renderStorage.Programs[programName];
 
     // Check if the file is dirty
+    // The dirty pattern should be moved out of this function into another function that only runs when
+    // We get back focus on the window of the game.
+    if (program.DirtyFlagg)
     {
-      ShaderComponent& vertShader = m_renderStorage.Shaders[program.VsName];
-      auto lastUpdatedVert = Utility::GetFileModifiedDateTime(program.VsName);
-      vertShader.DirtyFlag = vertShader.LastUpdated != lastUpdatedVert || vertShader.DirtyFlag;
-      if (vertShader.DirtyFlag)
-      {
-        LOG_WARNING(
-            "{} Shader file has been changed. Times are Last, {}, Now: {}, Diff {}. Wil try and hot reaload the file",
-            vertShader.Name, vertShader.LastUpdated, lastUpdatedVert, lastUpdatedVert - vertShader.LastUpdated);
-      }
-    }
-    {
-
-      ShaderComponent& fragShader = m_renderStorage.Shaders[program.FsName];
-      auto lastUpdatedFrag = Utility::GetFileModifiedDateTime(program.FsName);
-      fragShader.DirtyFlag = fragShader.LastUpdated != lastUpdatedFrag || fragShader.DirtyFlag;
-      if (fragShader.DirtyFlag)
-      {
-        LOG_WARNING(
-            "{} Shader file has been changed. Times are Last, {}, Now: {}, Diff {}. Wil try and hot reaload the file",
-            fragShader.Name, fragShader.LastUpdated, lastUpdatedFrag, lastUpdatedFrag - fragShader.LastUpdated);
-      }
+      LOG_WARNING("A Shader inside the {} program has been dirtyd", programName);
+      HotReloadShaderProgram(programName, program);
     }
 
     // if it is then reload the shader
-
     m_currentShaderProgram = programName;
     glUseProgram(program.ProgramId);
   }
@@ -205,37 +235,41 @@ namespace LumiCore::Shaders
 
   void ShaderManager::SetBoolUniform(const std::string& uniformName, const bool value)
   {
-    glUniform1i(GetUniformLocation(uniformName), (int)value);
+    auto [contains, location] = GetUniformLocation(uniformName);
+    if (contains) glUniform1i(location, (int)value);
   }
   void ShaderManager::SetFloatUniform(const std::string& uniformName, const float value)
   {
-    glUniform1f(GetUniformLocation(uniformName), value);
+    auto [contains, location] = GetUniformLocation(uniformName);
+    if (contains) glUniform1f(location, value);
   }
   void ShaderManager::SetIntUniform(const std::string& uniformName, const int value)
   {
-    glUniform1i(GetUniformLocation(uniformName), value);
+    auto [contains, location] = GetUniformLocation(uniformName);
+    if (contains) glUniform1i(location, value);
   }
   void ShaderManager::SetVec3Uniform(const std::string& uniformName, const glm::vec3 value)
   {
-    glUniform3fv(GetUniformLocation(uniformName), 1, glm::value_ptr(value));
+    auto [contains, location] = GetUniformLocation(uniformName);
+    if (contains) glUniform3fv(location, 1, glm::value_ptr(value));
   }
   void ShaderManager::SetMat3Uniform(const std::string& uniformName, const glm::mat3 value)
   {
-    glUniformMatrix3fv(GetUniformLocation(uniformName), 1, GL_FALSE, glm::value_ptr(value));
+    auto [contains, location] = GetUniformLocation(uniformName);
+    if (contains) glUniformMatrix3fv(location, 1, GL_FALSE, glm::value_ptr(value));
   }
   void ShaderManager::SetMat4Uniform(const std::string& uniformName, const glm::mat4 value)
   {
-    glUniformMatrix4fv(GetUniformLocation(uniformName), 1, GL_FALSE, glm::value_ptr(value));
+    auto [contains, location] = GetUniformLocation(uniformName);
+    if (contains) glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
   }
 
-  GLint ShaderManager::GetUniformLocation(const std::string& uniformName)
+  std::pair<bool, GLint> ShaderManager::GetUniformLocation(const std::string& uniformName)
   {
     auto& data = m_renderStorage.Programs[m_currentShaderProgram];
-    if (!data.UniformLocations.contains(uniformName))
-    {
-      data.UniformLocations.emplace(uniformName, glGetUniformLocation(data.ProgramId, uniformName.c_str()));
-    }
-    return data.UniformLocations[uniformName];
+    const bool contains = data.UniformLocations.contains(uniformName);
+    const GLint value = contains ? data.UniformLocations[uniformName] : -1;
+    return std::make_pair(contains, value);
   }
 
 } // namespace LumiCore::Shaders

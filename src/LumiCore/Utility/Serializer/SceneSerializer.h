@@ -1,12 +1,12 @@
 #pragma once
 
-#include "../LumiCore.fwd.h"
+#include "../../LumiCore.fwd.h"
 
 #include <nlohmann/json_fwd.hpp>
 #include <string>
 
 
-namespace LumiCore::Utility::Scene
+namespace LumiCore::Utility::Serializer
 {
 
   class SceneSerializer
@@ -32,4 +32,4 @@ namespace LumiCore::Utility::Scene
     bool SerializeV2(ECS::ECSFacade* ecs, const nlohmann::json& data);
   };
 
-} // namespace LumiCore::Utility::Scene
+} // namespace LumiCore::Utility::Serializer

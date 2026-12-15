@@ -1,8 +1,7 @@
 #pragma once
 
-
+#include "Utility/Classes/FileWatcher.h"
 #include "glm/fwd.hpp"
-#include <ctime>
 #include <glad/glad.h>
 #include <map>
 #include <string>
@@ -12,27 +11,24 @@
 namespace LumiCore::Shaders
 {
   inline std::map<std::string, std::pair<std::string, std::string>> programDefinitions = {
-      // Program name    // Vertex Shader file  // Fragment Shader file
+      // Program name // Vertex Shader file // Fragment Shader file
       {"default", std::make_pair("Shader.vert", "Shader.frag")},
       {"normals", std::make_pair("Shader.vert", "Normals.frag")},
   };
 
-  struct ShaderComponent
+  struct ShaderComponent : public Utility::Class::FileWatcher
   {
     GLenum Type; // GL_FRAGMENT_SHADER or GL_VERTEX_SHADER
-    std::time_t LastUpdated; // The timestamp of when the last updated time the file had
-    bool DirtyFlag{false}; // Toggles if we have changed the file
-    std::string PathToResource; // Path to the file
-    std::string Name; // Name of the file
     std::string SourceData; // The Content of the file
     GLuint ShaderId = 0; // What position it is on the GPU
   };
 
   struct ShaderProgram
   {
+    bool DirtyFlagg{false};
     GLuint ProgramId = 0;
-    std::string VsName; // file name for vertex shader
-    std::string FsName; // file name for fragment shader
+    std::string VsPath; // file name for vertex shader
+    std::string FsPath; // file name for fragment shader
     std::map<std::string, GLint> UniformLocations; // The name of the uniform function, the id location of it
   };
 
@@ -50,9 +46,16 @@ namespace LumiCore::Shaders
     ShaderManager() = default;
     ~ShaderManager() = default;
 
+    void Initialize();
+
     std::vector<std::string> GetAllShaderProgramNames() const;
+    std::vector<ShaderComponent*> GetAllShaders();
+
+    std::vector<ShaderProgram*> GetShaderProgramsWithShader(const std::string& shaderName);
 
     ShaderProgram& GetShaderProgram(const std::string& programName);
+
+    bool HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program);
 
     void UseShaderProgram(const std::string& programName);
     void UnuseShaderProgram();
@@ -66,20 +69,16 @@ namespace LumiCore::Shaders
 
     void SetDrawMode(const int val);
 
-    const RenderGlobals& GetRenderGlobals() const
+    RenderGlobals& GetRenderGlobals()
     {
       return m_renderStorage;
     };
 
-    void Initialize();
 
   private:
     RenderGlobals m_renderStorage;
     std::string m_currentShaderProgram;
 
-    bool HotReloadShaderProgram(const std::string& programName, const ShaderProgram& program);
-
-    GLint GetUniformLocation(const std::string& uniformName);
 
     ShaderComponent& CreateShaderComponent(const GLenum shaderType, const std::string& sourceData,
                                            const std::string& path);
@@ -91,6 +90,10 @@ namespace LumiCore::Shaders
                              const std::string& fragmentFileName);
 
     const ShaderComponent& GetShaderComponent(const std::string& component) const;
+
+    std::pair<bool, GLint> GetUniformLocation(const std::string& uniformName);
+
+    void UpdateProgramUniforms(ShaderProgram& prog);
   };
 
 } // namespace LumiCore::Shaders

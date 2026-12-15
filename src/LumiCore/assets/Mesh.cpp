@@ -1,17 +1,19 @@
 #include "Mesh.h"
 
-#include "ComponentTypes.h"
-#include "Render/Shader/ShaderResource.h"
-#include "logger/Logger.h"
+#include "../Render/Shader/ShaderResource.h"
+#include "../ResourceManager.h"
+#include "../logger/Logger.h"
+#include "Texture.h"
+
 #include <cstddef>
 #include <format>
 #include <string>
 #include <utility>
 
-namespace LumiCore
+namespace LumiCore::Assets
 {
 
-  Mesh::Mesh(const LumiCore::MeshData& data, const GLenum renderType)
+  Mesh::Mesh(const MeshData& data, const GLenum renderType)
   {
     m_indicies = std::move(data.Indices);
     m_textures = std::move(data.Textures);
@@ -59,9 +61,12 @@ namespace LumiCore
     if (m_vbo) glDeleteBuffers(1, &m_vbo);
     if (m_vao) glDeleteVertexArrays(1, &m_vao);
     if (m_ebo) glDeleteBuffers(1, &m_ebo);
+
+    m_indicies.clear();
+    m_textures.clear();
   }
 
-  void Mesh::CreateMesh(const LumiCore::MeshData& data)
+  void Mesh::CreateMesh(const MeshData& data)
   {
     constexpr size_t vertexSize = sizeof(Vertex);
 
@@ -106,7 +111,8 @@ namespace LumiCore
   }
 
 
-  void Mesh::Render(LumiCore::Shaders::ShaderManager& shaderManager, const Texture& overrideTexture)
+  void Mesh::Render(LumiCore::Shaders::ShaderManager& shaderManager, std::string& overrideTexturePath,
+                    Resources::AssetManagers& resources)
   {
     if (!IsFunctional())
     {
@@ -125,10 +131,14 @@ namespace LumiCore
     // If the override Texture is not set, i.e. default, then use default textures
     // that got loaded in with assimp
 
-    if (overrideTexture.Id != 0)
+
+    if (!overrideTexturePath.empty())
     {
+      auto& tex = resources.Textures.Get(overrideTexturePath, resources);
+
       glActiveTexture(GL_TEXTURE0 + textureUnit);
-      glBindTexture(GL_TEXTURE_2D, overrideTexture.Id);
+      glBindTexture(GL_TEXTURE_2D, tex.GetData().Id);
+
       shaderManager.SetIntUniform("u_Texture_diffuse1", static_cast<int>(textureUnit));
       ++diffuseNr;
       ++textureUnit;
@@ -143,7 +153,8 @@ namespace LumiCore
         // inside, i.e. hypotheticla we can increment the texture slot up to 31
 
         std::string number;
-        std::string name = m_textures[i].Type;
+        auto& tex = resources.Textures.Get(m_textures[i], resources);
+        std::string name = tex.GetData().Type;
 
         if (name == "diffuse") number = std::to_string(diffuseNr++);
         else if (name == "specular") number = std::to_string(specularNr++);
@@ -151,7 +162,7 @@ namespace LumiCore
         else continue;
 
         glActiveTexture(GL_TEXTURE0 + textureUnit);
-        glBindTexture(GL_TEXTURE_2D, m_textures[i].Id);
+        glBindTexture(GL_TEXTURE_2D, tex.GetData().Id);
         shaderManager.SetIntUniform(("u_Texture_" + name + number), static_cast<int>(textureUnit));
         ++textureUnit;
       }
@@ -172,4 +183,4 @@ namespace LumiCore
     glBindVertexArray(0);
   }
 
-} // namespace LumiCore
+} // namespace LumiCore::Assets

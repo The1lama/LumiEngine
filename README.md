@@ -1,6 +1,3 @@
-
-
-
 # Lumi Engine
 ------
 
@@ -120,4 +117,91 @@ How we are rendering the scene is in a framebuffer texture, that we bind and unb
 
 https://github.com/user-attachments/assets/769ef30d-334f-4ba3-82b7-1298024eda1c
 
+# Week 7 
+**Tag Version:** `Week7/Hotreloading`
+
+This week I have implemented hot reloading for objects, textures, shaders, functions. 
+
+What changed in the codebase is how we are storing my texture data, models/objects, data, that I split up the project into different dll's.
+
+How I stored the texture, model data before was in a "raw" form so that I could not easily modify the current model with new data.
+So I moved out the parts that was model/texture/shader specific and started storing them as a separate struct that we could easily change. 
+This was done so that when we hot reload the resources we could create a temporary struct of the data, and see if it was successful in creating the new data.
+If it was then we would just override the old struct with the new data.
+
+How we are hot reloading C++ functions was by creating new library just for hot reloading said function, it is not streamed of how we are adding new 
+functions that we want to hot reload right now. 
+
+To create a hot reloadable function we first need to define a couple of things such as that file name we should look for when checking if the file is dirty.
+What library we should use, if we are in windows we should use `<windows.h>` but on Linux we use `<dlfcn.h>`. And becuase we are using two different libraries 
+we also need to define some macro functions that has the same name, like `LUMI_API`. In windows we use the `__declspec(dllexport)` and in Linux we don't really need 
+anything but we have added `__attribute__((visibility("default")))` becuase of if we would try and have some compiler optimization such as `-fvissability=hidden`. 
+Which tells the compiler that in a shared library it should hide functions, variables, classes by default. This is used because we get smaller binary size, faster load times,
+better optimizations, prevents symbol collision.
+
+<details>
+<summary> Code Snippet</summary>
+
+``` cpp
+#ifdef _WIN32
+#include <windows.h>
+#define LUMI_API extern "C" __declspec(dllexport)
+#define LUMI_LIB_HANDLER HMODULE
+#define LUMI_LOAD_LIB(filePath) LoadLibraryA(filePath)
+#define LUMI_UNLOAD_LIB(handler) (FreeLibrary(handler) == 0)
+#define LUMI_LIB_FUNCTIONS(handle, functionName) GetProcAddress(handle, functionName)
+#define LUMI_LIB_ERROR GetLastError()
+inline constexpr const char* dllPath = "LumiGame_Compiled.dll";
+inline constexpr const char* dllTempPath = "LumiGame_Temp.dll";
+
+#else
+#include <dlfcn.h>
+#define LUMI_API extern "C" __attribute__((visibility("default")))
+#define LUMI_LIB_HANDLER void*
+#define LUMI_LOAD_LIB(filePath) dlopen(filePath, RTLD_NOW)
+#define LUMI_UNLOAD_LIB(handler) dlclose(handler) == 0
+#define LUMI_LIB_FUNCTIONS(handle, functionName) dlsym(handle, functionName)
+#define LUMI_LIB_ERROR dlerror()
+inline constexpr const char* dllPath = "./libLumiGame_Compiled.so";
+inline constexpr const char* dllTempPath = "./libLumiGame_Temp.so";
+#endif
+```
+
+</details>
+
+So right now we have one function that is hot reloadable that is the player system from the ECS systems. To do this we add the macro `LUMI_API` before the function name, 
+in the global space. 
+
+What is needed for my hot reloading is to create a struct, for this it is called `EcsSystemLib` that is basically the dll file that we want to use. 
+Inside it there is another struct named `EcsSystemFns` which keeps track of the functions that we want to load in from the other dll file `LumiGame`. 
+These functions and function definitions are what we are going to interact with from the main part of the engine `LumiCore`.
+
+<details>
+<summary> Code Snippet</summary>
+
+``` cpp
+// Inside the Library `LumiGame`
+LUMI_API void PlayerSystemUpdateIntent(LumiCore::ECS::ECSFacade* ecs, std::vector<std::unique_ptr<PlayerStuff::Player>>& players);
+
+// Inside the file `EcsSystemLib.h`
+
+using UpdatePlayerIntentFn = void (*)(LumiCore::ECS::ECSFacade* systems,
+                                      std::vector<std::unique_ptr<PlayerStuff::Player>>& players);
+
+struct EcsSystemFns
+{
+UpdatePlayerIntentFn PlayerIntent;
+};
+
+struct EcsSystemLib : public LumiCore::Utility::Class::FileWatcher
+{
+EcsSystemFns Functions;
+LUMI_LIB_HANDLER Handel;
+};
+
+```
+
+</details>
+
+https://github.com/user-attachments/assets/c94dcd6a-7809-4aa6-801b-2c6335956979
 

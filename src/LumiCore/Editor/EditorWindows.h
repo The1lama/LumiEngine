@@ -19,8 +19,9 @@ namespace Editor
     void CleanUp();
 
     void BeginDraw();
-
     void EndDraw();
+
+    bool HasWindowFocus(GLFWwindow* window);
 
   private:
     //// Variabeles ////
