@@ -81,7 +81,7 @@ namespace LumiCore::Scene
     return m_sceneNames;
   }
 
-  const Scene* SceneManager::SwitchScene(std::string& sceneName)
+  const Scene* SceneManager::SwitchScene(const std::string& sceneName)
   {
     m_currentScene->Cleanup();
     m_currentSceneFilePath = "";

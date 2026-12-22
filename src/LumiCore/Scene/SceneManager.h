@@ -2,6 +2,7 @@
 
 #include "../ECS/ECSTypes.h"
 #include "../LumiCore.fwd.h"
+#include "Utility/Classes/Singleton.h"
 
 #include <memory>
 #include <vector>
@@ -10,7 +11,7 @@
 namespace LumiCore::Scene
 {
 
-  class SceneManager
+  class SceneManager : public Utility::Class::Singleton<SceneManager>
   {
   private:
     std::vector<std::string> m_sceneNames;
@@ -31,7 +32,7 @@ namespace LumiCore::Scene
 
     const std::vector<std::string>& GetAllScenes();
 
-    const Scene* SwitchScene(std::string& sceneName);
+    const Scene* SwitchScene(const std::string& sceneName);
 
     const Scene* GetCurrentScene();
 

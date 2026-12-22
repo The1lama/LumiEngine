@@ -1,8 +1,7 @@
 #pragma once
 
 #include "LumiCore.fwd.h"
-#include "Render/FrameBuffer.h"
-#include "Render/Shader/ShaderResource.h"
+
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
 #include <memory>
@@ -26,7 +25,7 @@ namespace LumiCore
                       std::vector<std::unique_ptr<PlayerStuff::Player>>& players,
                       LumiCore::Resources::AssetManagers& resources,
                       std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem,
-                      LumiCore::Render::FrameBufferObject& frameBuffer);
+                      LumiCore::Render::FrameBufferObject& frameBuffer, Editor::Window* editorWindow);
 
     private:
       int m_renderingModeIndex{0};
@@ -54,6 +53,7 @@ namespace LumiCore
 
     GLFWwindow* GetWindow() const;
     Shaders::ShaderManager* GetShaderManager() const;
+    Editor::Window* GetEditorWindow() const;
     Render::FrameBufferObject* GetFrameBuffer() const;
 
     void SwitchRenderingMode(const int index = -1);
@@ -61,14 +61,15 @@ namespace LumiCore
     void RenderPlay(const int activePlayers, std::vector<std::unique_ptr<PlayerStuff::Player>>& players,
                     LumiCore::Resources::AssetManagers& resources);
 
-    void BeginRender(Editor::Window& editorWidow);
-    void EndRender(Editor::Window& editorWindow);
+    void BeginRender();
+    void EndRender();
 
   private:
     std::unique_ptr<Render::GlfwWindow> m_glfwWindow;
     std::unique_ptr<Shaders::ShaderManager> m_shaderManager;
     std::unique_ptr<Render::FrameBufferObject> m_viewPortFrameBuffer;
 
+    std::unique_ptr<Editor::Window> m_editorWindow;
     std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> m_renderSystem;
   };
 

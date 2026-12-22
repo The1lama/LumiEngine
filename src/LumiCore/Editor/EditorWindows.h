@@ -13,15 +13,18 @@ namespace Editor
   class Window
   {
   public:
-    Window(GLFWwindow* window);
+    Window() = default;
     ~Window() = default;
-    void Initialize(LumiCore::Scene::SceneManager* sceneManager);
+
+    void Initialize(GLFWwindow* window);
     void CleanUp();
 
     void BeginDraw();
     void EndDraw();
 
     bool HasWindowFocus(GLFWwindow* window);
+
+    void DrawViewport(const LumiCore::Render::FrameBufferObject* frameBuffer, const float sizeX, const float sizeY);
 
   private:
     //// Variabeles ////

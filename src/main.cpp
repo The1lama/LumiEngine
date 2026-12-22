@@ -17,7 +17,7 @@ int main()
 {
   LOG(LumiCore::Logger::ELogVerbose::INFO, "Debugger initialized");
 
-  // 1.
+  // 1. The first this we initialize in the application
   std::unique_ptr<LumiCore::Renderer> renderer = std::make_unique<LumiCore::Renderer>();
 
   // 2.
@@ -31,29 +31,28 @@ int main()
   // ignored. Such as Backspace, CTRL
   //
   // Initializes Input system so it is a singleton should only need to do once
-  auto& inputManager = LumiCore::InputSystem::InputSystem::GetInstance()->Initialize(renderer->GetWindow());
+  LumiCore::InputSystem::InputSystem::GetInstance()->Initialize(renderer->GetWindow());
 
   // 4.
-  std::unique_ptr<LumiCore::Scene::SceneManager> sceneManager = std::make_unique<LumiCore::Scene::SceneManager>();
+  // This need to be called after inputManager so that the imgui library does not steal our inputs away, and that
+  // we are initializing the input callbacks and that stuff inside the inputmanager;
+  // Editor::Window imGuiWindows(renderer->GetWindow());
+  renderer->GetEditorWindow()->Initialize(renderer->GetWindow());
+
+  // 5.
+  // Creates the scene/world and populates it with the scene that we are loading
+  auto* sceneManager = LumiCore::Scene::SceneManager::GetInstance();
   {
-    const std::vector<std::string> allscenes = sceneManager->GetAllScenes();
-    std::string level = std::string("cats.lscene"); // main.lscene // guy.lscene // cats.lscene
+    const std::string level = std::string("cats.lscene"); // main.lscene // guy.lscene // cats.lscene
     sceneManager->SwitchScene(level);
   }
   sceneManager->CreateNewPlayer();
-
-  // 5.
-  // This need to be called after inputManager so that the imgui library does not steal our inputs away, and that
-  // we are initializing the input callbacks and that stuff inside the inputmanager;
-  Editor::Window imGuiWindows(renderer->GetWindow());
-  imGuiWindows.Initialize(sceneManager.get());
 
   ///////////////
 
   bool focusLastFrame{false};
   LumiCore::Resources::AssetManagers resources;
   auto systemDll = LumiCore::LoadExtern::LoadLibrary();
-
 
   // callback funcion for refocus on window
   using EventType = LumiCore::Utility::Class::EventSystem<LumiCore::Renderer*, LumiCore::LoadExtern::EcsSystemLib&,
@@ -64,13 +63,12 @@ int main()
                       LumiCore::Resources::AssetManagers& resources)
                    { LumiCore::Utility::CheckDirtyFlags(renderer->GetShaderManager(), systemDll, resources); });
 
-
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(renderer->GetWindow()))
   {
     float runningTime = (float)glfwGetTime();
 
-    const bool hasFocus = imGuiWindows.HasWindowFocus(renderer->GetWindow());
+    const bool hasFocus = renderer->GetEditorWindow()->HasWindowFocus(renderer->GetWindow());
     if (hasFocus && !focusLastFrame)
     {
       LOG_INFO("Got window focus");
@@ -80,15 +78,15 @@ int main()
     }
     focusLastFrame = hasFocus;
 
-    renderer->BeginRender(imGuiWindows);
+    renderer->BeginRender();
 
     //////////////////////
     //// Handle input ////
     //////////////////////
 
     // need to call update so that we can send out the event for the different key states
-    inputManager.Update();
-
+    // inputManager.Update();
+    LumiCore::InputSystem::InputSystem::GetInstance()->Update();
     //////////////////////
     //// Handle Logic ////
     //////////////////////
@@ -102,14 +100,15 @@ int main()
     /* Render here */
     renderer->RenderPlay((int)sceneManager->GetAllPlayerCount(), sceneManager->GetAllPlayers(), resources);
 
-    renderer->EndRender(imGuiWindows);
+    renderer->EndRender();
   }
 
   onRefocus.Clear();
-  imGuiWindows.CleanUp();
 
   // Clean up all of the keybinds we have added
-  inputManager.Reset();
+  // inputManager.Reset();
+
+  LumiCore::InputSystem::InputSystem::GetInstance()->Reset();
 
   renderer.reset();
   return 0;

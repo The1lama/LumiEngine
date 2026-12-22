@@ -11,11 +11,11 @@ namespace LumiCore::Logger
   // Log level enums
   enum class ELogVerbose
   {
-    DEBUG,
-    INFO,
-    WARNING,
-    CRITICAL,
-    ERROR,
+    DEBUG = 0,
+    INFO = 1,
+    WARNING = 2,
+    CRITICAL = 3,
+    ERROR = 4,
   };
 
   class Logger : public Utility::Class::Singleton<Logger>
@@ -69,8 +69,14 @@ namespace LumiCore::Logger
 } // namespace LumiCore::Logger
 
 #define LOG(verbosity, message, ...)                                                                                   \
-  LumiCore::Logger::Logger::GetInstance()->Log(std::format(message __VA_OPT__(, ) __VA_ARGS__), verbosity, __FILE__,   \
-                                               __LINE__)
+  do                                                                                                                   \
+  {                                                                                                                    \
+    if (MIN_LOG_LEVEL <= static_cast<int>(verbosity))                                                                  \
+      LumiCore::Logger::Logger::GetInstance()->Log(std::format(message __VA_OPT__(, ) __VA_ARGS__), verbosity,         \
+                                                   __FILE__, __LINE__);                                                \
+  }                                                                                                                    \
+  while (0)
+
 #define LOG_DEBUG(message, ...) LOG(LumiCore::Logger::ELogVerbose::DEBUG, message __VA_OPT__(, ) __VA_ARGS__)
 #define LOG_INFO(message, ...) LOG(LumiCore::Logger::ELogVerbose::INFO, message __VA_OPT__(, ) __VA_ARGS__)
 #define LOG_WARNING(message, ...) LOG(LumiCore::Logger::ELogVerbose::WARNING, message __VA_OPT__(, ) __VA_ARGS__)

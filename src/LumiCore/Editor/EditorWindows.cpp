@@ -3,12 +3,14 @@
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
 #include "../ECS/Systems/ImGuiSystem.h"
+#include "../InputSystem/InputSystem.h"
 #include "../Scene/Scene.h"
 #include "../Scene/SceneManager.h"
 #include "../logger/Logger.h"
 
 #include "GLFW/glfw3.h"
 
+#include "Render/FrameBuffer.h"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -18,8 +20,10 @@
 
 namespace Editor
 {
-  Window::Window(GLFWwindow* window)
+  void Window::Initialize(GLFWwindow* window)
   {
+    m_sceneManagerCache = LumiCore::Scene::SceneManager::GetInstance();
+
     //// ImGui Initialization ////
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -43,10 +47,6 @@ namespace Editor
     // The second parameter will install GLFW callbacks and chain them to ImGui
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init();
-  }
-  void Window::Initialize(LumiCore::Scene::SceneManager* sceneManager)
-  {
-    m_sceneManagerCache = sceneManager;
 
     auto* ecs = LumiCore::ECS::ECSFacade::GetInstance();
     ecs->RegisterSystem<LumiCore::ECS::Systems::ImGuiSystem>();
@@ -67,6 +67,26 @@ namespace Editor
     ImGui::DestroyContext();
   }
 
+  bool Window::HasWindowFocus(GLFWwindow* window)
+  {
+    return glfwGetWindowAttrib(window, GLFW_FOCUSED);
+  }
+
+  void Window::DrawViewport(const LumiCore::Render::FrameBufferObject* frameBuffer, const float sizeX,
+                            const float sizeY)
+  {
+    // Draw ImGui window for Scene
+    ImGui::Begin("Scene");
+
+    unsigned int textureId = frameBuffer->GetColorTexture();
+
+    LumiCore::InputSystem::InputSystem::allowInputs = ImGui::IsWindowFocused();
+
+    ImGui::Image(reinterpret_cast<void*>(textureId), ImVec2(sizeX, sizeY), ImVec2(0, 1), ImVec2(1.0f, 0.0f));
+
+    ImGui::End();
+  }
+
   void Window::EndDraw()
   {
     // End ImGui frame and draws the ImGui frames
@@ -84,11 +104,6 @@ namespace Editor
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
   }
 
-  bool Window::HasWindowFocus(GLFWwindow* window)
-  {
-    return glfwGetWindowAttrib(window, GLFW_FOCUSED);
-  }
-
   void Window::BeginDraw()
   {
     // Start ImGui frame
@@ -97,12 +112,14 @@ namespace Editor
     ImGui::NewFrame();
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 
+#ifdef EDITOR_ENABLED
     Toolbar();
 
     if (m_showHierarchy) Hierarchy();
     if (m_showInspector) Inspector();
     if (m_showConsole) Console();
     if (m_showStats) Stats();
+#endif // EDITOR_
   }
 
   void Window::Toolbar()

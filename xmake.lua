@@ -47,6 +47,42 @@ add_requires("glad v0.1.36", {
 
 add_requires("glm 1.0.3")
 
+-- set flags that we can use
+option("custom_debug")
+  set_default(false)
+  set_showmenu(true) -- Exposes the flag in `xmake f --help`
+  set_description("Enable extra custom debug checks")
+  add_defines("ENABLED_DEBUG")
+option_end()
+
+-- adds the flag to the global scope of xmake
+add_options("custom_debug")
+
+-- set flags that we can use
+option("log_level")
+  set_default("INFO")
+  set_showmenu(true) 
+  set_description("Set the minimum logging level we can log. {DEBUG, INFO, WARN, CRIT, ERROR}")
+  set_values("DEBUG", "INFO", "WARN", "CRIT", "ERROR") -- Restricts valid CLI inputs
+option_end()
+
+if has_config("log_level") then
+  local level_map = {DEBUG=0, INFO=1, WARN=2, CRIT=3, ERROR=4} -- this map should be the same values as the Log level enum
+  local selected = get_config("log_level")
+  add_defines("MIN_LOG_LEVEL=" .. (level_map[selected] or 1))
+end
+
+-- flag for if we should compile for editor or game 
+option("editor")
+  set_default(true)
+  set_showmenu(true) -- Exposes the flag in `xmake f --help`
+  set_description("Enable editor mode in the project")
+  add_defines("EDITOR_ENABLED")
+option_end()
+
+-- adds the flag to the global scope of xmake
+add_options("editor")
+
 -- Core Engine Library
 target("LumiCore")
   set_kind("shared")

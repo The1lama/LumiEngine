@@ -1,6 +1,9 @@
 #include "Renderer.h"
 
 #include "../ComponentTypes.h"
+#include "../ECS/EcsFacade.h"
+#include "../ECS/Systems/RenderSystem.h"
+#include "../Editor/EditorWindows.h"
 #include "../EngineSettings.h"
 #include "../InputSystem/InputSystem.h"
 #include "../LumiCore/Camera.h"
@@ -9,11 +12,10 @@
 #include "../LumiCore/Scene/Scene.h"
 #include "../imgui.h"
 #include "../logger/Logger.h"
-#include "ECS/EcsFacade.h"
-#include "ECS/Systems/RenderSystem.h"
-#include "Editor/EditorWindows.h"
+
 #include "FrameBuffer.h"
 #include "Shader/ShaderResource.h"
+
 #include <memory>
 #include <stdexcept>
 
@@ -27,88 +29,6 @@ namespace LumiCore
       m_window = InitializeWindow();
       LOG_INFO("OpenGL: {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
       LOG_INFO("Renderer: {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
-    }
-
-    GLFWwindow* GlfwWindow::GetWindow() const
-    {
-      return m_window;
-    }
-    void GlfwWindow::SwitchRenderingMode(const int index)
-    {
-      m_renderingModeIndex = index == -1 || index > 3 ? ++m_renderingModeIndex % 3 : index;
-
-      if (m_renderingModeIndex == 0) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); // fill in the triangles
-      else if (m_renderingModeIndex == 1) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); // draws in wire frame mode
-      else glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); // draws vertex points
-    }
-
-    void GlfwWindow::RenderPlay(LumiCore::Shaders::ShaderManager& shaderManager, const int activePlayers,
-                                std::vector<std::unique_ptr<PlayerStuff::Player>>& players,
-                                LumiCore::Resources::AssetManagers& resources,
-                                std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem,
-                                LumiCore::Render::FrameBufferObject& frameBuffer)
-    {
-      glClearColor(.1f, .09f, .12f, 1.0f);
-      glEnable(GL_DEPTH_TEST);
-
-      glEnable(GL_CULL_FACE);
-      glCullFace(GL_BACK);
-      glFrontFace(GL_CCW);
-
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-
-      ImGui::Begin("Scene");
-      ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
-      const bool hasValidViewport = viewportPanelSize.x > 1.0f && viewportPanelSize.y > 1.0f;
-      ImGui::End();
-
-      int panelWidth = (int)viewportPanelSize.x;
-      int panelHeight = (int)viewportPanelSize.y;
-
-
-      if (hasValidViewport)
-      {
-
-        if (frameBuffer.GetWidth() != panelWidth || frameBuffer.GetHeight() != panelHeight)
-        {
-          frameBuffer.Resize(panelWidth, panelHeight);
-        }
-
-        // Bind Frame buffer
-        frameBuffer.Bind();
-        for (int i = 0; i < activePlayers; ++i)
-        {
-          PlayerStuff::Player* player = players[i].get();
-
-          // Maybe change view port, then we also need to change the aspect ratio
-          player->Camera.SetAspectRatio(UpdateViewPort(panelWidth, panelHeight, i, activePlayers));
-
-          shaderManager.UseShaderProgram(i == 0 ? "default" : "normals");
-
-          shaderManager.SetMat4Uniform("u_View", player->Camera.GetViewMatrix());
-          shaderManager.SetMat4Uniform("u_Projection", player->Camera.GetProjectionMatrix());
-
-          renderSystem->Render(shaderManager, resources);
-          shaderManager.UnuseShaderProgram();
-        }
-        // UnBind Frame buffer
-        frameBuffer.UnBind();
-
-        // Draw ImGui window for Scene
-
-        ImGui::Begin("Scene");
-
-        unsigned int textureId = frameBuffer.GetColorTexture();
-
-        LumiCore::InputSystem::InputSystem::allowInputs = ImGui::IsWindowFocused();
-
-        ImGui::Image(reinterpret_cast<void*>(textureId), ImVec2(viewportPanelSize.x, viewportPanelSize.y), ImVec2(0, 1),
-                     ImVec2(1.0f, 0.0f));
-
-        ImGui::End();
-      }
-      glDisable(GL_SCISSOR_TEST);
     }
 
     GLFWwindow* GlfwWindow::InitializeWindow()
@@ -255,10 +175,101 @@ namespace LumiCore
       LOG(LumiCore::Logger::ELogVerbose::ERROR, "GLFW error ({}): {}", error, description);
     }
 
+    GLFWwindow* GlfwWindow::GetWindow() const
+    {
+      return m_window;
+    }
+
+    void GlfwWindow::SwitchRenderingMode(const int index)
+    {
+      m_renderingModeIndex = index == -1 || index > 3 ? ++m_renderingModeIndex % 3 : index;
+
+      if (m_renderingModeIndex == 0) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); // fill in the triangles
+      else if (m_renderingModeIndex == 1) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); // draws in wire frame mode
+      else glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); // draws vertex points
+    }
+
+    void GlfwWindow::RenderPlay(LumiCore::Shaders::ShaderManager& shaderManager, const int activePlayers,
+                                std::vector<std::unique_ptr<PlayerStuff::Player>>& players,
+                                LumiCore::Resources::AssetManagers& resources,
+                                std::shared_ptr<LumiCore::ECS::Systems::RenderSystem> renderSystem,
+                                LumiCore::Render::FrameBufferObject& frameBuffer, Editor::Window* editorWindow)
+    {
+      glClearColor(.1f, .09f, .12f, 1.0f);
+      glEnable(GL_DEPTH_TEST);
+
+      glEnable(GL_CULL_FACE);
+      glCullFace(GL_BACK);
+      glFrontFace(GL_CCW);
+
+      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+#ifdef EDITOR_ENABLED
+      ImGui::Begin("Scene");
+      ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
+      const bool hasValidViewport = viewportPanelSize.x > 1.0f && viewportPanelSize.y > 1.0f;
+      ImGui::End();
+
+      int panelWidth = (int)viewportPanelSize.x;
+      int panelHeight = (int)viewportPanelSize.y;
+#else
+      // Framebuffer dimensions can differ from window dimensions on high-DPI displays
+      int framebufferWidth = 0;
+      int framebufferHeight = 0;
+      glfwGetFramebufferSize(m_window, &framebufferWidth, &framebufferHeight);
+
+      const bool hasValidViewport = (float)framebufferWidth > 1.0f && (float)framebufferHeight > 1.0f;
+
+      int panelWidth = framebufferWidth;
+      int panelHeight = framebufferHeight;
+
+#endif
+
+      if (hasValidViewport)
+      {
+
+#ifdef EDITOR_ENABLED
+        if (frameBuffer.GetWidth() != panelWidth || frameBuffer.GetHeight() != panelHeight)
+        {
+          frameBuffer.Resize(panelWidth, panelHeight);
+        }
+
+        // Bind Frame buffer
+        frameBuffer.Bind();
+#endif
+        for (int i = 0; i < activePlayers; ++i)
+        {
+          PlayerStuff::Player* player = players[i].get();
+
+          // Maybe change view port, then we also need to change the aspect ratio
+          player->Camera.SetAspectRatio(UpdateViewPort(panelWidth, panelHeight, i, activePlayers));
+
+          shaderManager.UseShaderProgram(i == 0 ? "default" : "normals");
+
+          shaderManager.SetMat4Uniform("u_View", player->Camera.GetViewMatrix());
+          shaderManager.SetMat4Uniform("u_Projection", player->Camera.GetProjectionMatrix());
+
+          renderSystem->Render(shaderManager, resources);
+          shaderManager.UnuseShaderProgram();
+        }
+#ifdef EDITOR_ENABLED
+        // UnBind Frame buffer
+        frameBuffer.UnBind();
+#endif
+      }
+
+#ifdef EDITOR_ENABLED
+      editorWindow->DrawViewport(&frameBuffer, (float)panelWidth, (float)panelHeight);
+#else
+      LumiCore::InputSystem::InputSystem::allowInputs = glfwGetWindowAttrib(m_window, GLFW_FOCUSED);
+#endif // EDITOR_ENABLED
+
+      glDisable(GL_SCISSOR_TEST);
+    }
+
     float GlfwWindow::UpdateViewPort(int windowWidth, int windowHeight, const int playerIndex, const int activePlayers)
     {
       // DO MATH for dividing up the window into a split screen
-
       if (windowHeight <= 0 || windowWidth <= 0) return 1.0f;
 
       const bool isPlayerOne = playerIndex == 0;
@@ -301,16 +312,20 @@ namespace LumiCore
 
     m_renderSystem = ECS::ECSFacade::GetInstance()->GetSystem<LumiCore::ECS::Systems::RenderSystem>();
 
+    m_editorWindow = std::make_unique<Editor::Window>();
+
     if (!m_glfwWindow)
     {
       throw std::runtime_error("glfw window could not be initialized");
     }
   }
+
   Renderer::~Renderer()
   {
     m_viewPortFrameBuffer->CleanUp();
     m_viewPortFrameBuffer.reset();
 
+    m_editorWindow->CleanUp();
 
     glfwTerminate();
   }
@@ -322,6 +337,10 @@ namespace LumiCore
   Shaders::ShaderManager* Renderer::GetShaderManager() const
   {
     return m_shaderManager.get();
+  }
+  Editor::Window* Renderer::GetEditorWindow() const
+  {
+    return m_editorWindow.get();
   }
   Render::FrameBufferObject* Renderer::GetFrameBuffer() const
   {
@@ -338,17 +357,17 @@ namespace LumiCore
                             LumiCore::Resources::AssetManagers& resources)
   {
     m_glfwWindow->RenderPlay(*m_shaderManager, activePlayers, players, resources, m_renderSystem,
-                             *m_viewPortFrameBuffer);
+                             *m_viewPortFrameBuffer, m_editorWindow.get());
   }
 
-  void Renderer::BeginRender(Editor::Window& editorWindow)
+  void Renderer::BeginRender()
   {
-    editorWindow.BeginDraw();
+    m_editorWindow->BeginDraw();
   }
 
-  void Renderer::EndRender(Editor::Window& editorWindow)
+  void Renderer::EndRender()
   {
-    editorWindow.EndDraw();
+    m_editorWindow->EndDraw();
     glfwSwapBuffers(m_glfwWindow->GetWindow());
   };
 } // namespace LumiCore
