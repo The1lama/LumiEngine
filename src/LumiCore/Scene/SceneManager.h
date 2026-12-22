@@ -26,16 +26,14 @@ namespace LumiCore::Scene
     void RegeneratePlayers();
 
   public:
-    void Initialize();
+    SceneManager();
+    ~SceneManager();
 
     const std::vector<std::string>& GetAllScenes();
 
-    const Scene& SwitchScene(std::string& sceneName);
+    const Scene* SwitchScene(std::string& sceneName);
 
-    Scene& GetCurrentScene()
-    {
-      return *m_currentScene;
-    };
+    const Scene* GetCurrentScene();
 
     bool SaveActiveScene(const std::string& path);
     bool SaveActiveScene();

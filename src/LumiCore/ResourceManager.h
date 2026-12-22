@@ -2,7 +2,10 @@
 
 #include "LumiCore.fwd.h"
 
+#include "assets/Model.h"
+#include "assets/Texture.h"
 #include "logger/Logger.h"
+
 #include <format>
 #include <string>
 #include <unordered_map>

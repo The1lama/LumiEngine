@@ -8,6 +8,7 @@
 
 #include "nlohmann/json.hpp"
 #include <glm/vec3.hpp>
+#include <stdexcept>
 #include <string>
 #include <sys/types.h>
 
@@ -45,8 +46,14 @@ namespace PlayerStuff
     void QueueAction(PlayerActions action);
     const PlayerActions& GetNextAction(bool& resetLoop);
 
-    const json Serialize() const override {};
-    void Deserialize(const json& data) override {};
+    const json Serialize() const override
+    {
+      throw std::logic_error("Not Implemented");
+    };
+    void Deserialize(const json& data) override
+    {
+      throw std::logic_error("Not Implemented");
+    };
   };
 
   struct Player

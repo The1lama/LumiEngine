@@ -61,12 +61,10 @@ namespace LumiCore
   // FrameBuffer.h
   namespace Render
   {
+    class Renderer;
     class FrameBufferObject;
   } // namespace Render
-  namespace Renderer
-  {
-    struct RenderData;
-  } // namespace Renderer
+
 
   namespace Scene
   {

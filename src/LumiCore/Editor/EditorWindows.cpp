@@ -3,6 +3,7 @@
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
 #include "../ECS/Systems/ImGuiSystem.h"
+#include "../Scene/Scene.h"
 #include "../Scene/SceneManager.h"
 #include "../logger/Logger.h"
 

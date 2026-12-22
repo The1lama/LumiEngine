@@ -1,9 +1,11 @@
 #pragma once
 
 #include "../Utility/Classes/Singleton.h"
+
 #include "Components.h"
 #include "ECSTypes.h"
 #include "Entity.h"
+#include "LumiCore.fwd.h"
 #include "System.h"
 
 #include "nlohmann/json_fwd.hpp"
@@ -30,7 +32,6 @@ namespace LumiCore::ECS
       static std::vector<AutoRegisterFn> map;
       return map;
     }
-
 
   public:
     ECSFacade();

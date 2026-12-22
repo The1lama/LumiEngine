@@ -15,5 +15,10 @@ namespace LumiEngine
   static int windowHeight = 800;
   static const char* windowTitle = "LumiEngine";
 
+  enum class EEngineState
+  {
+    Editor,
+    Game,
+  };
 
 } // namespace LumiEngine

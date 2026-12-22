@@ -13,9 +13,16 @@
 
 namespace LumiCore::Scene
 {
-  void SceneManager::Initialize()
+  SceneManager::SceneManager()
   {
     m_currentScene = std::make_unique<Scene>();
+  }
+
+  SceneManager::~SceneManager()
+  {
+    if (!m_currentScene) return;
+    m_currentScene->Cleanup();
+    m_currentScene.reset();
   }
 
   bool SceneManager::SaveActiveScene(const std::string& path)
@@ -61,6 +68,12 @@ namespace LumiCore::Scene
     return !m_sceneNames.empty();
   }
 
+  const Scene* SceneManager::GetCurrentScene()
+  {
+    return m_currentScene.get();
+  }
+
+
   const std::vector<std::string>& SceneManager::GetAllScenes()
   {
     m_sceneNames.clear();
@@ -68,10 +81,11 @@ namespace LumiCore::Scene
     return m_sceneNames;
   }
 
-  const Scene& SceneManager::SwitchScene(std::string& sceneName)
+  const Scene* SceneManager::SwitchScene(std::string& sceneName)
   {
     m_currentScene->Cleanup();
     m_currentSceneFilePath = "";
+
 
     Utility::Serializer::SceneSerializer scene(*m_currentScene);
     if (!scene.LoadSceneFromFile(SceneDirectory + sceneName))
@@ -82,7 +96,7 @@ namespace LumiCore::Scene
 
     m_currentSceneFilePath = m_currentScene->FilePath;
     RegeneratePlayers();
-    return *m_currentScene;
+    return m_currentScene.get();
   }
   ///
   ///// Player Stuff //////
@@ -94,7 +108,7 @@ namespace LumiCore::Scene
     {
       auto entity = ecs->CreateEntity();
 
-      Transform transform = GetCurrentScene().GetSpawnTransformByIndex((int)i);
+      Transform transform = m_currentScene->GetSpawnTransformByIndex((int)i);
       transform.Name = std::format("Player {}", i);
 
       ecs->AddComponent(entity, PlayerComponent{i});
@@ -121,7 +135,7 @@ namespace LumiCore::Scene
 
     auto entity = ecs->CreateEntity();
     const unsigned int playerIndex = m_activePlayers.size();
-    Transform transform = GetCurrentScene().GetSpawnTransformByIndex((int)playerIndex);
+    Transform transform = m_currentScene->GetSpawnTransformByIndex((int)playerIndex);
     transform.Name = std::format("Player {}", playerIndex);
 
     ecs->AddComponent(entity, PlayerComponent{playerIndex});
