@@ -1,5 +1,6 @@
 #include "EcsSystemLib.h"
 
+#include "ECS/EcsFacade.h"
 #include "HotReload/HotReloadTypes.h"
 #include "Utility/FileUtility.h"
 #include "logger/Logger.h"
@@ -74,6 +75,7 @@ namespace LumiCore::LoadExtern
       LOG_INFO("Library unloaded successfully");
       library.Handel = nullptr;
       library.Functions = {};
+      Utility::RemoveFile(dllTempPath);
       return true;
     }
 

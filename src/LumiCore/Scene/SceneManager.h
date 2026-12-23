@@ -29,6 +29,7 @@ namespace LumiCore::Scene
   public:
     SceneManager();
     ~SceneManager();
+    void Shutdown();
 
     const std::vector<std::string>& GetAllScenes();
 

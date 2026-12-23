@@ -22,6 +22,7 @@ namespace LumiCore::ECS
     m_systemsManager.reset();
     m_componentManager.reset();
     m_entityManager.reset();
+    GetAutoRegisterSystemSignatures().clear();
   }
 
 #pragma region Entity

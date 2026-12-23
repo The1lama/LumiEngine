@@ -2,6 +2,11 @@
 
 namespace LumiCore::ECS
 {
+  SystemsManager::~SystemsManager()
+  {
+    m_systems.clear();
+  }
+
   void SystemsManager::EntityDestoryed(Entity entity)
   {
     for (auto const& pair : m_systems)

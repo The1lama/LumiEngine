@@ -20,6 +20,7 @@ namespace LumiCore::ECS
 
   public:
     EntityManager();
+    ~EntityManager();
 
     /**
      * Create a new entity

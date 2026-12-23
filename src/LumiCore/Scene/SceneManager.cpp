@@ -2,7 +2,6 @@
 
 #include <filesystem>
 #include <format>
-#include <memory>
 
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
@@ -18,7 +17,9 @@ namespace LumiCore::Scene
     m_currentScene = std::make_unique<Scene>();
   }
 
-  SceneManager::~SceneManager()
+  SceneManager::~SceneManager() = default;
+
+  void SceneManager::Shutdown()
   {
     if (!m_currentScene) return;
     m_currentScene->Cleanup();

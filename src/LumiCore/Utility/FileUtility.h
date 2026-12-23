@@ -95,6 +95,11 @@ namespace LumiCore::Utility
     file = fsPath.filename().string();
   }
 
+  inline bool RemoveFile(const std::string& filePath)
+  {
+    return std::filesystem::remove(filePath);
+  }
+
 
   /**
    * Generates a texture from a filepath that is given

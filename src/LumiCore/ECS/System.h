@@ -24,6 +24,8 @@ namespace LumiCore::ECS
     std::unordered_map<std::string, std::shared_ptr<BaseSystem>> m_systems;
 
   public:
+    ~SystemsManager();
+
     template <typename T>
     bool RegisterSystem();
 

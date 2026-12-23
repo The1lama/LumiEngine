@@ -13,7 +13,16 @@ namespace LumiCore::ECS
     // Preallocate the memory addres
     for (Entity i = MaxEntities; i > 0; --i)
     {
-      m_freeEntities.push(i );
+      m_freeEntities.push(i);
+    }
+  }
+  EntityManager::~EntityManager()
+  {
+    // destroy all the entities
+    auto entities = m_aliveEntities;
+    for (auto entity : entities)
+    {
+      DestroyEntity(entity);
     }
   }
 

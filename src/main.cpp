@@ -11,7 +11,6 @@
 #include <format>
 #include <memory>
 #include <string>
-#include <vector>
 
 int main()
 {
@@ -106,10 +105,12 @@ int main()
   onRefocus.Clear();
 
   // Clean up all of the keybinds we have added
-  // inputManager.Reset();
-
   LumiCore::InputSystem::InputSystem::GetInstance()->Reset();
 
   renderer.reset();
+  LumiCore::Scene::SceneManager::GetInstance()->Shutdown();
+
+  LumiCore::ECS::ECSFacade::GetInstance()->Shutdown();
+  LumiCore::LoadExtern::ReleaseLibrary(systemDll);
   return 0;
 }
