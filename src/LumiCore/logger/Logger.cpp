@@ -63,7 +63,7 @@ namespace LumiCore::Logger
 
       const std::string message = "Could not log to file, as it is not opened, OR there is no log file "
                                   "to write to";
-      const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::CRITICAL);
+      const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::LCRITICAL);
       std::string logInfo = LogFormat(data);
       LogToConsole(data);
 
@@ -106,14 +106,14 @@ namespace LumiCore::Logger
     if (!m_currentFile.is_open())
     {
       const std::string message(std::format("Could not open log file: {}", newFilePath));
-      const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::CRITICAL);
+      const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::LCRITICAL);
       std::string logInfo = LogFormat(data);
       LogToConsole(data);
     }
     else
     {
       const std::string message(std::format("Switched log file to: {}", newFilePath));
-      const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::INFO);
+      const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::LINFO);
       std::string logInfo = LogFormat(data);
       LogToConsole(data);
     }
@@ -147,7 +147,7 @@ namespace LumiCore::Logger
     std::rename(oldFile.c_str(), bakFilePath.c_str());
 
     const std::string message(std::format("Renamed old log file to: {}", bakFilePath));
-    const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::INFO);
+    const LogData data(GetCurrentTime(), message, FormatExectionLocation(__FILE__, __LINE__), ELogVerbose::LINFO);
     std::string logInfo = LogFormat(data);
     LogToConsole(data);
     return true;
@@ -167,15 +167,15 @@ namespace LumiCore::Logger
   {
     switch (level)
     {
-    case ELogVerbose::DEBUG:
+    case ELogVerbose::LDEBUG:
       return std::string("DEBUG");
-    case ELogVerbose::INFO:
+    case ELogVerbose::LINFO:
       return std::string("INFO");
-    case ELogVerbose::WARNING:
+    case ELogVerbose::LWARNING:
       return std::string("WARNING");
-    case ELogVerbose::CRITICAL:
+    case ELogVerbose::LCRITICAL:
       return std::string("CRITICAL");
-    case ELogVerbose::ERROR:
+    case ELogVerbose::LERROR:
       return std::string("ERROR");
     default:
       return std::string("NONE");
@@ -225,10 +225,10 @@ namespace LumiCore::Logger
         if (!filter.PassFilter(text.c_str())) continue;
 
         ImVec4 color = ImVec4(0.9f, 0.9f, 0.9f, 1.0f); // GRAY // INFO
-        if (item.VerboseLevel == ELogVerbose::ERROR) color = ImVec4(0.804f, 0.11f, 0.094f, 1.0f);
-        else if (item.VerboseLevel == ELogVerbose::CRITICAL) color = ImVec4(0.471f, 0.024f, 0.024f, 1.0f);
-        else if (item.VerboseLevel == ELogVerbose::WARNING) color = ImVec4(0.945f, 0.765f, 0.22f, 1.0f);
-        else if (item.VerboseLevel == ELogVerbose::DEBUG) color = ImVec4(0.275f, 0.51f, 0.706f, 1.0f);
+        if (item.VerboseLevel == ELogVerbose::LERROR) color = ImVec4(0.804f, 0.11f, 0.094f, 1.0f);
+        else if (item.VerboseLevel == ELogVerbose::LCRITICAL) color = ImVec4(0.471f, 0.024f, 0.024f, 1.0f);
+        else if (item.VerboseLevel == ELogVerbose::LWARNING) color = ImVec4(0.945f, 0.765f, 0.22f, 1.0f);
+        else if (item.VerboseLevel == ELogVerbose::LDEBUG) color = ImVec4(0.275f, 0.51f, 0.706f, 1.0f);
 
         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.2f, 0.5f, 0.8f, 0.18f)); // BLUE
         ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.2f, 0.5f, 0.8f, 0.60f)); // MORE BLUE WITH ALPHA
@@ -257,3 +257,5 @@ namespace LumiCore::Logger
 
 
 } // namespace LumiCore::Logger
+
+template class LumiCore::Utility::Class::Singleton<LumiCore::Logger::Logger>;

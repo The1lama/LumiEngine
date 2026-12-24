@@ -11,11 +11,11 @@ namespace LumiCore::Logger
   // Log level enums
   enum class ELogVerbose
   {
-    DEBUG = 0,
-    INFO = 1,
-    WARNING = 2,
-    CRITICAL = 3,
-    ERROR = 4,
+    LDEBUG = 0,
+    LINFO = 1,
+    LWARNING = 2,
+    LCRITICAL = 3,
+    LERROR = 4,
   };
 
   class Logger : public Utility::Class::Singleton<Logger>
@@ -32,7 +32,7 @@ namespace LumiCore::Logger
 
     std::vector<LogData> m_history;
 
-    ELogVerbose m_minLogLevel = ELogVerbose::DEBUG;
+    ELogVerbose m_minLogLevel = ELogVerbose::LDEBUG;
 
     std::string GetCurrentTime() const;
     std::string FormatExectionLocation(const std::string& executionFile, const int lineNumber) const;
@@ -68,6 +68,9 @@ namespace LumiCore::Logger
 
 } // namespace LumiCore::Logger
 
+
+extern template class LumiCore::Utility::Class::Singleton<LumiCore::Logger::Logger>;
+
 #define LOG(verbosity, message, ...)                                                                                   \
   do                                                                                                                   \
   {                                                                                                                    \
@@ -77,8 +80,8 @@ namespace LumiCore::Logger
   }                                                                                                                    \
   while (0)
 
-#define LOG_DEBUG(message, ...) LOG(LumiCore::Logger::ELogVerbose::DEBUG, message __VA_OPT__(, ) __VA_ARGS__)
-#define LOG_INFO(message, ...) LOG(LumiCore::Logger::ELogVerbose::INFO, message __VA_OPT__(, ) __VA_ARGS__)
-#define LOG_WARNING(message, ...) LOG(LumiCore::Logger::ELogVerbose::WARNING, message __VA_OPT__(, ) __VA_ARGS__)
-#define LOG_CRITICAL(message, ...) LOG(LumiCore::Logger::ELogVerbose::CRITICAL, message __VA_OPT__(, ) __VA_ARGS__)
-#define LOG_ERROR(message, ...) LOG(LumiCore::Logger::ELogVerbose::ERROR, message __VA_OPT__(, ) __VA_ARGS__)
+#define LOG_DEBUG(message, ...) LOG(LumiCore::Logger::ELogVerbose::LDEBUG, message __VA_OPT__(, ) __VA_ARGS__)
+#define LOG_INFO(message, ...) LOG(LumiCore::Logger::ELogVerbose::LINFO, message __VA_OPT__(, ) __VA_ARGS__)
+#define LOG_WARNING(message, ...) LOG(LumiCore::Logger::ELogVerbose::LWARNING, message __VA_OPT__(, ) __VA_ARGS__)
+#define LOG_CRITICAL(message, ...) LOG(LumiCore::Logger::ELogVerbose::LCRITICAL, message __VA_OPT__(, ) __VA_ARGS__)
+#define LOG_ERROR(message, ...) LOG(LumiCore::Logger::ELogVerbose::LERROR, message __VA_OPT__(, ) __VA_ARGS__)

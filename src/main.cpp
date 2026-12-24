@@ -14,7 +14,7 @@
 
 int main()
 {
-  LOG(LumiCore::Logger::ELogVerbose::INFO, "Debugger initialized");
+  LOG(LumiCore::Logger::ELogVerbose::LINFO, "Debugger initialized");
 
   // 1. The first this we initialize in the application
   std::unique_ptr<LumiCore::Renderer> renderer = std::make_unique<LumiCore::Renderer>();
