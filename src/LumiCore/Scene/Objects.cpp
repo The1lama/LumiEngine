@@ -4,6 +4,7 @@
 #include "../ComponentTypes.h"
 #include "../ECS/EcsFacade.h"
 #include "../InputSystem/InputSystem.h"
+#include "logger/Logger.h"
 
 namespace PlayerStuff
 {
@@ -186,6 +187,8 @@ namespace PlayerStuff
                               [this](float value) { SetPlayerInputAction("PitchPlus", value); });
     inputManager->BindKeybind(m_keybindDown, LumiCore::InputSystem::EKeyState::Released,
                               [this](float value) { SetPlayerInputAction("PitchMinus", value); });
+
+    LOG_INFO("Finished initializing InputMap for Player {}", playerIndex);
   }
 
   void Player::EndPlay()
@@ -208,5 +211,7 @@ namespace PlayerStuff
     inputManager->RemoveKeybind(m_standardBind, EKeyState::Pressed);
     inputManager->RemoveKeybind(m_recordBind, EKeyState::Pressed);
     inputManager->RemoveKeybind(m_replayBind, EKeyState::Pressed);
+
+    LOG_INFO("Removing inputmapping for player {}", PlayerIndex);
   };
 } // namespace PlayerStuff

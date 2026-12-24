@@ -36,7 +36,7 @@ namespace LumiCore
       /* Initialize the library */
       if (!glfwInit())
       {
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Failed to initialize GLFW");
+        LOG_ERROR("Failed to initialize GLFW");
         return nullptr;
       }
 
@@ -54,7 +54,7 @@ namespace LumiCore
 
       if (!window)
       {
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Something on window initialize went wrong");
+        LOG_ERROR("Something on window initialize went wrong");
         glfwTerminate();
         return nullptr;
       }
@@ -92,75 +92,75 @@ namespace LumiCore
     {
       if (id == 131169 || id == 131185 || id == 131218 || id == 131204 || id == 131139) return;
 
-      LOG(LumiCore::Logger::ELogVerbose::ERROR, "---------------");
-      LOG(LumiCore::Logger::ELogVerbose::ERROR, "Debug Message ({}): {}", id, message);
+      LOG_ERROR("---------------");
+      LOG_ERROR("Debug Message ({}): {}", id, message);
 
       switch (source)
       {
       case GL_DEBUG_SOURCE_API:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: API");
+        LOG_ERROR("Source: API");
         break;
       case GL_DEBUG_SOURCE_WINDOW_SYSTEM:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Window System");
+        LOG_ERROR("Source: Window System");
         break;
       case GL_DEBUG_SOURCE_SHADER_COMPILER:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Shader Compiler");
+        LOG_ERROR("Source: Shader Compiler");
         break;
       case GL_DEBUG_SOURCE_THIRD_PARTY:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Third Party");
+        LOG_ERROR("Source: Third Party");
         break;
       case GL_DEBUG_SOURCE_APPLICATION:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Application");
+        LOG_ERROR("Source: Application");
         break;
       case GL_DEBUG_SOURCE_OTHER:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Source: Other");
+        LOG_ERROR("Source: Other");
         break;
       }
 
       switch (type)
       {
       case GL_DEBUG_TYPE_ERROR:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Error");
+        LOG_ERROR("Type: Error");
         break;
       case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Deprecated Behavior");
+        LOG_ERROR("Type: Deprecated Behavior");
         break;
       case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Undefined Behavior");
+        LOG_ERROR("Type: Undefined Behavior");
         break;
       case GL_DEBUG_TYPE_PORTABILITY:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Portability");
+        LOG_ERROR("Type: Portability");
         break;
       case GL_DEBUG_TYPE_PERFORMANCE:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Performance");
+        LOG_ERROR("Type: Performace");
         break;
       case GL_DEBUG_TYPE_MARKER:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Marker");
+        LOG_ERROR("Type: Marker");
         break;
       case GL_DEBUG_TYPE_PUSH_GROUP:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Push Group");
+        LOG_ERROR("Type: Push Group");
         break;
       case GL_DEBUG_TYPE_POP_GROUP:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Pop Group");
+        LOG_ERROR("Type: Pop Group");
         break;
       case GL_DEBUG_TYPE_OTHER:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Type: Other");
+        LOG_ERROR("Type: Other");
         break;
       }
 
       switch (severity)
       {
       case GL_DEBUG_SEVERITY_HIGH:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: High");
+        LOG_ERROR("Severity: High");
         break;
       case GL_DEBUG_SEVERITY_MEDIUM:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: Medium");
+        LOG_ERROR("Severity: Medium");
         break;
       case GL_DEBUG_SEVERITY_LOW:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: Low");
+        LOG_ERROR("Severity: Low");
         break;
       case GL_DEBUG_SEVERITY_NOTIFICATION:
-        LOG(LumiCore::Logger::ELogVerbose::ERROR, "Serverity: Notification");
+        LOG_ERROR("Severity: Notification");
         break;
       }
     }
@@ -172,7 +172,7 @@ namespace LumiCore
 
     void GlfwWindow::GlfwErrorCallback(int error, const char* description)
     {
-      LOG(LumiCore::Logger::ELogVerbose::ERROR, "GLFW error ({}): {}", error, description);
+      LOG_ERROR("GLFW error ({}): {}", error, description);
     }
 
     GLFWwindow* GlfwWindow::GetWindow() const
@@ -312,7 +312,9 @@ namespace LumiCore
 
     m_renderSystem = ECS::ECSFacade::GetInstance()->GetSystem<LumiCore::ECS::Systems::RenderSystem>();
 
+#ifdef EDITOR_ENABLED
     m_editorWindow = std::make_unique<Editor::Window>();
+#endif
 
     if (!m_glfwWindow)
     {
@@ -325,7 +327,7 @@ namespace LumiCore
     m_viewPortFrameBuffer->CleanUp();
     m_viewPortFrameBuffer.reset();
 
-    m_editorWindow->CleanUp();
+    if (m_editorWindow) m_editorWindow->CleanUp();
 
     glfwTerminate();
   }
@@ -357,17 +359,17 @@ namespace LumiCore
                             LumiCore::Resources::AssetManagers& resources)
   {
     m_glfwWindow->RenderPlay(*m_shaderManager, activePlayers, players, resources, m_renderSystem,
-                             *m_viewPortFrameBuffer, m_editorWindow.get());
+                             *m_viewPortFrameBuffer, GetEditorWindow());
   }
 
   void Renderer::BeginRender()
   {
-    m_editorWindow->BeginDraw();
+    if (m_editorWindow) m_editorWindow->BeginDraw();
   }
 
   void Renderer::EndRender()
   {
-    m_editorWindow->EndDraw();
+    if (m_editorWindow) m_editorWindow->EndDraw();
     glfwSwapBuffers(m_glfwWindow->GetWindow());
   };
 } // namespace LumiCore
