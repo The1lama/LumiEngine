@@ -3,6 +3,7 @@
 
 #include "GLFW/glfw3.h"
 #include "imgui.h"
+#include "logger/Logger.h"
 
 namespace LumiCore::InputSystem
 {
@@ -119,3 +120,5 @@ namespace LumiCore::InputSystem
 
 
 } // namespace LumiCore::InputSystem
+
+template class LumiCore::Utility::Class::Singleton<LumiCore::InputSystem::InputSystem>;

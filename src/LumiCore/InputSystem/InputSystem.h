@@ -113,4 +113,12 @@ namespace LumiCore::InputSystem
 
 } // namespace LumiCore::InputSystem
 
+// this is needed when we are trying to build with release mode on. becuase we are using multiple dlls, each instance of
+// a dll would get thier own copy of the singleton, and because of that it would result in that the player would not
+// recive its inputs. This ensures that only the `LumiCore` owns the Singleton class, as in the cpp file we are then
+// decarling where the singleton is located at?.... becuase that the external dlls would not load in the cpp file that
+// `LumiCore` uses, and from the external dll file we would only know that there is a Singleton of the InputSystem
+// because of the extern keyword. As it tells the external dll that there is a function somewhere and is defined in
+// another file (the cpp file).
+extern template class LumiCore::Utility::Class::Singleton<LumiCore::InputSystem::InputSystem>;
 

@@ -1,6 +1,5 @@
 #include "EcsSystemLib.h"
 
-#include "ECS/EcsFacade.h"
 #include "HotReload/HotReloadTypes.h"
 #include "Utility/FileUtility.h"
 #include "logger/Logger.h"
@@ -29,6 +28,7 @@ namespace LumiCore::LoadExtern
 
   EcsSystemLib LoadLibrary()
   {
+    LOG_INFO("Trying to load {}", dllTempPath);
     EcsSystemLib lib;
 
     std::error_code err;
@@ -39,7 +39,10 @@ namespace LumiCore::LoadExtern
       throw std::runtime_error("Waiting for dll file to write");
     }
 
+#ifdef EDITOR_ENABLED
     fs::copy_file(dllPath, dllTempPath, fs::copy_options::overwrite_existing, err);
+#endif
+
     if (err.message() != "Success")
     {
       LOG_ERROR("[HotReload] Failed to copy {}: {}", dllPath, err.message());
@@ -65,6 +68,7 @@ namespace LumiCore::LoadExtern
 
     lib.LastUpdated = Utility::GetFileModifiedDateTime(dllPath);
 
+    LOG_INFO("{} has been loaded", dllTempPath);
     return lib;
   }
 
@@ -75,7 +79,11 @@ namespace LumiCore::LoadExtern
       LOG_INFO("Library unloaded successfully");
       library.Handel = nullptr;
       library.Functions = {};
+
+#ifdef EDITOR_ENABLED
       Utility::RemoveFile(dllTempPath);
+#endif
+
       return true;
     }
 

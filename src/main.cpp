@@ -5,8 +5,11 @@
 #include "LumiCore/Render/Renderer.h"
 #include "LumiCore/ResourceManager.h"
 #include "LumiCore/Scene/SceneManager.h"
-#include "LumiCore/Utility/EngineUtility.h"
 #include "LumiCore/logger/Logger.h"
+
+#ifdef EDITOR_ENABLED
+#include "Utility/EngineUtility.h"
+#endif
 
 #include <format>
 #include <memory>
@@ -36,7 +39,7 @@ int main()
   // This need to be called after inputManager so that the imgui library does not steal our inputs away, and that
   // we are initializing the input callbacks and that stuff inside the inputmanager;
   // Editor::Window imGuiWindows(renderer->GetWindow());
-  renderer->GetEditorWindow()->Initialize(renderer->GetWindow());
+  if (auto* editorWindow = renderer->GetEditorWindow()) editorWindow->Initialize(renderer->GetWindow());
 
   // 5.
   // Creates the scene/world and populates it with the scene that we are loading
@@ -53,14 +56,17 @@ int main()
   LumiCore::Resources::AssetManagers resources;
   auto systemDll = LumiCore::LoadExtern::LoadLibrary();
 
+#ifdef EDITOR_ENABLED
   // callback funcion for refocus on window
   using EventType = LumiCore::Utility::Class::EventSystem<LumiCore::Renderer*, LumiCore::LoadExtern::EcsSystemLib&,
                                                           LumiCore::Resources::AssetManagers&>;
+
   EventType onRefocus = EventType();
 
   onRefocus.Attach([](LumiCore::Renderer* renderer, LumiCore::LoadExtern::EcsSystemLib& systemDll,
                       LumiCore::Resources::AssetManagers& resources)
                    { LumiCore::Utility::CheckDirtyFlags(renderer->GetShaderManager(), systemDll, resources); });
+#endif
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(renderer->GetWindow()))
@@ -71,9 +77,10 @@ int main()
     if (hasFocus && !focusLastFrame)
     {
       LOG_INFO("Got window focus");
-      // do check bout dirty flags
-      // LumiCore::Utility::CheckDirtyFlags(renderer->GetShaderManager(), systemDll, resources);
+
+#ifdef EDITOR_ENABLED
       onRefocus.Notify(renderer.get(), systemDll, resources);
+#endif
     }
     focusLastFrame = hasFocus;
 
@@ -102,7 +109,9 @@ int main()
     renderer->EndRender();
   }
 
+#ifdef EDITOR_ENABLED
   onRefocus.Clear();
+#endif
 
   // Clean up all of the keybinds we have added
   LumiCore::InputSystem::InputSystem::GetInstance()->Reset();

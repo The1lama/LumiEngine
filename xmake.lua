@@ -1,6 +1,3 @@
-set_defaultmode("debug")
-add_rules("mode.debug", "mode.release")
-
 add_rules("plugin.compile_commands.autoupdate", { outputdir = "." })
 add_rules("plugin.vsxmake.autoupdate")
 
@@ -47,30 +44,6 @@ add_requires("glad v0.1.36", {
 
 add_requires("glm 1.0.3")
 
--- set flags that we can use
-option("custom_debug")
-  set_default(false)
-  set_showmenu(true) -- Exposes the flag in `xmake f --help`
-  set_description("Enable extra custom debug checks")
-  add_defines("ENABLED_DEBUG")
-option_end()
-
--- adds the flag to the global scope of xmake
-add_options("custom_debug")
-
--- set flags that we can use
-option("log_level")
-  set_default("INFO")
-  set_showmenu(true) 
-  set_description("Set the minimum logging level we can log. {DEBUG, INFO, WARN, CRIT, ERROR}")
-  set_values("DEBUG", "INFO", "WARN", "CRIT", "ERROR") -- Restricts valid CLI inputs
-option_end()
-
-if has_config("log_level") then
-  local level_map = {DEBUG=0, INFO=1, WARN=2, CRIT=3, ERROR=4} -- this map should be the same values as the Log level enum
-  local selected = get_config("log_level")
-  add_defines("MIN_LOG_LEVEL=" .. (level_map[selected] or 1))
-end
 
 -- flag for if we should compile for editor or game 
 option("editor")
@@ -82,6 +55,39 @@ option_end()
 
 -- adds the flag to the global scope of xmake
 add_options("editor")
+
+local is_editor = has_config("editor")
+
+set_defaultmode(is_editor and "debug" or "release")
+add_rules("mode.debug", "mode.release", "mode.releasedbg")
+
+
+-- set flags that we can use
+option("log_level")
+  set_default(is_editor and "INFO" or "WARN")
+  set_showmenu(true) 
+  set_description("Set the minimum logging level we can log. {DEBUG, INFO, WARN, CRIT, ERROR}")
+  set_values("DEBUG", "INFO", "WARN", "CRIT", "ERROR") -- Restricts valid CLI inputs
+option_end()
+
+-- set the build path to be split depending on if we are building for editor or game
+if not is_editor then
+  set_targetdir("build/game")
+else 
+  set_targetdir("build/editor")
+end
+
+local level_map = {DEBUG=0, INFO=1, WARN=2, CRIT=3, ERROR=4} -- this map should be the same values as the Log level enum
+local selected = get_config("log_level") or (is_editor and "INFO" or "WARN")
+add_defines("MIN_LOG_LEVEL=" .. (level_map[selected] or 1))
+
+if is_editor and is_mode("debug") then
+  add_defines("DEBUG")
+  -- We can add more debug flags if we want to have any.
+else 
+  add_defines("NDEBUG")
+end
+
 
 -- Core Engine Library
 target("LumiCore")
@@ -114,16 +120,17 @@ target("LumiGame")
     end
   end
 
-  after_link(function (target)
-    local targetfile = target:targetfile()
-    local tmpfile = targetfile .. ".building"
+  if is_editor then
+    after_link(function (target)
+      local targetfile = target:targetfile()
 
-  if is_plat("windows") then 
-    os.mv(targetfile, path.join(path.directory(targetfile), "LumiGame_Compiled.dll"))
-  else 
-    os.mv(targetfile, path.join(path.directory(targetfile), "libLumiGame_Compiled.so"))
+      if is_plat("windows") then 
+        os.mv(targetfile, path.join(path.directory(targetfile), "LumiGame_Compiled.dll"))
+      else 
+        os.mv(targetfile, path.join(path.directory(targetfile), "libLumiGame_Compiled.so"))
+      end
+    end)
   end
-  end)
 
 -- Executable 
 target("LumiEngine")
@@ -140,6 +147,43 @@ target("LumiEngine")
   end
 
   after_build(function(target)
-    os.cp("assets", target:targetdir())
+    
+    -- copy over the dll files
+    import("core.project.project")
+    for _, pkg in pairs(project.required_packages()) do
+      local installdir = pkg:installdir()
+      if installdir then
+        if is_plat("windows") then
+          local bindir = path.join(installdir, "bin")
+          if os.isdir(bindir) then
+            os.cp(path.join(bindir, "*.dll"), target:targetdir())
+          end
+        else
+          local libdir = path.join(installdir, "lib")
+          if os.isdir(libdir) then
+            -- Use {symlink = true} so versioned symlinks (e.g., libassimp.so.6 -> libassimp.so.6.0.5) stay intact
+            os.cp(path.join(libdir, "*.so*"), target:targetdir(), {symlink = true})
+          end
+        end
+      end
+    end
+
+    -- symlink or copy assets for filder
+    local src_assets = path.join(os.projectdir(), "assets")
+    local dst_assets = path.join(target:targetdir(), "assets")
+
+    if not os.isdir(src_assets) then
+      return
+    end
+
+    if is_editor then
+      -- create symlink if there is non 
+      if not os.exists(dst_assets) then
+        os.ln(src_assets, dst_assets)
+      end
+    else 
+      -- copy over if we are building in standalone mode (editor=n)
+      os.cp("assets", target:targetdir())
+    end
   end)
 

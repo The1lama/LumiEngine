@@ -5,6 +5,7 @@
 #include "Components.h"
 #include "ECSTypes.h"
 #include "Entity.h"
+#include "HotReload/HotReloadTypes.h"
 #include "LumiCore.fwd.h"
 #include "System.h"
 
@@ -16,6 +17,7 @@
 
 namespace LumiCore::ECS
 {
+  using AutoRegisterFn = std::function<void(ECSFacade&)>;
 
   class ECSFacade : public Utility::Class::Singleton<ECSFacade>
   {
@@ -24,14 +26,7 @@ namespace LumiCore::ECS
     std::unique_ptr<ComponentManager> m_componentManager;
     std::unique_ptr<SystemsManager> m_systemsManager;
 
-
-    using AutoRegisterFn = std::function<void(ECSFacade&)>;
-
-    static std::vector<AutoRegisterFn>& GetAutoRegisterSystemSignatures()
-    {
-      static std::vector<AutoRegisterFn> map;
-      return map;
-    }
+    static std::vector<AutoRegisterFn>& GetAutoRegisterSystemSignatures();
 
   public:
     ECSFacade();
@@ -204,7 +199,17 @@ namespace LumiCore::ECS
 
 #pragma endregion // System
 
+
 } // namespace LumiCore::ECS
+
+// this is needed when we are trying to build with release mode on. becuase we are using multiple dlls, each instance of
+// a dll would get thier own copy of the singleton, and because of that it would result in that the player would not
+// recive its inputs. This ensures that only the `LumiCore` owns the Singleton class, as in the cpp file we are then
+// decarling where the singleton is located at?.... becuase that the external dlls would not load in the cpp file that
+// `LumiCore` uses, and from the external dll file we would only know that there is a Singleton of the InputSystem
+// because of the extern keyword. As it tells the external dll that there is a function somewhere and is defined in
+// another file (the cpp file).
+extern template class LumiCore::Utility::Class::Singleton<LumiCore::ECS::ECSFacade>;
 
 #define LUMI_CONCAT_IMPL(a, b) a##b
 #define LUMI_CONCAT(a, b) LUMI_CONCAT_IMPL(a, b)

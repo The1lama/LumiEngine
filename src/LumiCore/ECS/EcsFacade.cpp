@@ -2,6 +2,8 @@
 
 #include "../ComponentTypes.h"
 #include "ECSTypes.h"
+#include "HotReload/HotReloadTypes.h"
+#include "Utility/Classes/Singleton.h"
 #include "nlohmann/json.hpp"
 #include <memory>
 
@@ -24,6 +26,13 @@ namespace LumiCore::ECS
     m_entityManager.reset();
     GetAutoRegisterSystemSignatures().clear();
   }
+
+  std::vector<AutoRegisterFn>& ECSFacade::GetAutoRegisterSystemSignatures()
+  {
+    static std::vector<AutoRegisterFn> map;
+    return map;
+  }
+
 
 #pragma region Entity
 
@@ -125,3 +134,7 @@ namespace LumiCore::ECS
 
 
 } // namespace LumiCore::ECS
+
+template class LumiCore::Utility::Class::Singleton<LumiCore::ECS::ECSFacade>;
+
+
