@@ -4,13 +4,13 @@
 #include "../ECS/EcsFacade.h"
 #include "../ECS/Systems/ImGuiSystem.h"
 #include "../InputSystem/InputSystem.h"
-#include "../Scene/Scene.h"
 #include "../Scene/SceneManager.h"
 #include "../logger/Logger.h"
 
 #include "GLFW/glfw3.h"
 
 #include "Render/FrameBuffer.h"
+#include "Utility/FileUtility.h"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -27,6 +27,13 @@ namespace Editor
     //// ImGui Initialization ////
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    //
+    // check if there is a imgui config/ else load in the default in
+    if (!LumiCore::Utility::IsValidFile("imgui.ini"))
+    {
+      LOG_WARNING("Could not find imgui config. Loading in the default layout.");
+      ImGui::LoadIniSettingsFromDisk("imgui_default.ini");
+    }
 
     m_io = &ImGui::GetIO();
     m_io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard control

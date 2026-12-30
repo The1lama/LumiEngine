@@ -172,18 +172,24 @@ target("LumiEngine")
     local src_assets = path.join(os.projectdir(), "assets")
     local dst_assets = path.join(target:targetdir(), "assets")
 
+    local src_imgui_conf = path.join(os.projectdir(), "imgui_default.ini")
+    local dst_imgui_conf = path.join(target:targetdir(), "imgui_default.ini")
+
     if not os.isdir(src_assets) then
       return
     end
 
     if is_editor then
       -- create symlink if there is non 
-      if not os.exists(dst_assets) then
-        os.ln(src_assets, dst_assets)
+      if not os.exists(dst_assets) then -- assets folder 
+        os.ln(src_assets, dst_assets) 
+      end
+      if not os.exists(dst_imgui_conf) then -- imgui config file 
+        os.ln(src_imgui_conf, dst_imgui_conf) 
       end
     else 
       -- copy over if we are building in standalone mode (editor=n)
-      os.cp("assets", target:targetdir())
+      os.cp("assets", target:targetdir()) -- assets folder
     end
   end)
 
